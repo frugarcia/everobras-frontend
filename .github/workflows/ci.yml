@@ -1,0 +1,42 @@
+name: CI
+
+# Comprueba el proyecto desde un clon limpio, igual que el build de producción:
+# detecta archivos que existen en local pero no están en el repositorio.
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Lint y build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      # Misma vía que el Dockerfile: corepack usa el pnpm de `packageManager`.
+      - name: Activar pnpm
+        run: corepack enable
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      # `pnpm build` incluye el typecheck (tsc -b) antes de compilar con Vite.
+      - name: Build
+        run: pnpm build

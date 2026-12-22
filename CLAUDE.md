@@ -10,7 +10,7 @@ SPA para gestionar **albaranes** de obras y sus maestros. Backend en `../everobr
 - Alias `@/*` → `src/*` (también en `tsconfig.json` raíz: lo necesita el CLI de shadcn). **pnpm**.
 
 ## Comandos
-`pnpm dev` (proxy `/api` → `localhost:3000`), `pnpm build` (tsc -b + vite), `pnpm typecheck`, `pnpm lint` (0 warnings permitidos), `pnpm lint:fix`.
+`pnpm dev` (proxy `/api` → `localhost:3002`), `pnpm build` (tsc -b + vite), `pnpm typecheck`, `pnpm lint` (0 warnings permitidos), `pnpm lint:fix`.
 ESLint copiado de `finanfor-backoffice`: react, react-hooks, react-refresh, unused-imports y **better-tailwindcss** (orden de clases, clases canónicas como `size-4`, duplicados). Diferencia: `rootFontSize: 14` (coincide con `html {font-size: 14px}`). Los hooks de contexto van en `src/hooks/` (p. ej. `useAuth.ts`) para no mezclar exports con componentes.
 Producción: Dockerfile multi-stage → nginx (SPA fallback). `VITE_API_URL` como build arg (default `/api`).
 

@@ -24,6 +24,7 @@ import ProjectsPage from "@/pages/maintenance/ProjectsPage";
 import MaterialsPage from "@/pages/maintenance/MaterialsPage";
 import ServicesPage from "@/pages/maintenance/ServicesPage";
 import VehiclesPage from "@/pages/maintenance/VehiclesPage";
+import VehicleMaintenancePage from "@/pages/maintenance/VehiclesPage/VehicleMaintenancePage";
 import WorkersPage from "@/pages/maintenance/WorkersPage";
 import UsersPage from "@/pages/maintenance/UsersPage";
 import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
@@ -176,6 +177,10 @@ export default function App() {
                 <Route
                   path="/mantenimiento/vehiculos"
                   element={<VehiclesPage />}
+                />
+                <Route
+                  path="/mantenimiento/vehiculos/:id"
+                  element={<VehicleMaintenancePage />}
                 />
                 <Route
                   path="/mantenimiento/operarios"

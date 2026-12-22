@@ -1,4 +1,5 @@
 import axios from "axios";
+import type {VehicleInput} from "@/lib/vehicles";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
@@ -196,11 +197,29 @@ export const vehiclesApi = {
   getAll: (params?: {page?: number; limit?: number; search?: string}) =>
     api.get("/vehicles", {params}).then((r) => r.data),
   getById: (id: string) => api.get(`/vehicles/${id}`).then((r) => r.data),
-  create: (data: {name: string; plate: string}) =>
-    api.post("/vehicles", data).then((r) => r.data),
-  update: (id: string, data: Partial<{name: string; plate: string}>) =>
+  create: (data: VehicleInput) => api.post("/vehicles", data).then((r) => r.data),
+  update: (id: string, data: Partial<VehicleInput>) =>
     api.put(`/vehicles/${id}`, data).then((r) => r.data),
   delete: (id: string) => api.delete(`/vehicles/${id}`).then((r) => r.data),
+};
+
+// Vehicle maintenances (ficha de mantenimiento)
+export type VehicleMaintenanceInput = {
+  date: string;
+  reading: number | null;
+  performedBy: string | null;
+  notes: string | null;
+};
+
+export const vehicleMaintenancesApi = {
+  getByVehicle: (vehicleId: string) =>
+    api.get("/vehicle-maintenances", {params: {vehicleId}}).then((r) => r.data),
+  create: (data: VehicleMaintenanceInput & {vehicleId: string}) =>
+    api.post("/vehicle-maintenances", data).then((r) => r.data),
+  update: (id: string, data: VehicleMaintenanceInput) =>
+    api.put(`/vehicle-maintenances/${id}`, data).then((r) => r.data),
+  delete: (id: string) =>
+    api.delete(`/vehicle-maintenances/${id}`).then((r) => r.data),
 };
 
 // Workers

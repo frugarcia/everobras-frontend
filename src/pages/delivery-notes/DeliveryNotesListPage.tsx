@@ -26,13 +26,14 @@ import {
 } from "@/hooks/useQueries";
 import {getErrorMessage} from "@/lib/errors";
 import useModalStore from "@/store/useModalStore";
+import {vehicleLabel} from "@/lib/vehicles";
 
 interface DeliveryNote {
   id: string;
   number: string | null;
   date: string;
   signed: boolean;
-  vehicle: {id: string; name: string; plate: string} | null;
+  vehicle: {id: string; name: string; plate: string | null} | null;
   vehicleText: string | null;
   project: {id: string; name: string; customer: {id: string; name: string}};
   worker: {id: string; firstName: string; lastName: string};
@@ -153,7 +154,7 @@ export default function DeliveryNotesListPage() {
       header: "Vehículo",
       accessorFn: (row) =>
         row.vehicle
-          ? `${row.vehicle.name} (${row.vehicle.plate})`
+          ? vehicleLabel(row.vehicle)
           : (row.vehicleText ?? ""),
       cell: (info) => (info.getValue() as string) || "—",
     },

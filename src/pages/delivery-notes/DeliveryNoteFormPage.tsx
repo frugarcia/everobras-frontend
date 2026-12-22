@@ -20,6 +20,7 @@ import {AppSelect} from "@/components/ui/app-select";
 import {ProjectForm} from "@/pages/maintenance/ProjectsPage";
 import {WorkerForm} from "@/pages/maintenance/WorkersPage";
 import {VehicleForm} from "@/pages/maintenance/VehiclesPage";
+import {vehicleLabel} from "@/lib/vehicles";
 import {SupplierForm} from "@/pages/maintenance/SuppliersPage";
 import {AttachmentField} from "@/components/AttachmentField";
 import {Card, CardContent, CardFooter} from "@/components/ui/card";
@@ -111,9 +112,9 @@ export default function DeliveryNoteFormPage() {
   const vehicleOptions = [
     {value: "none", label: "Sin vehículo"},
     ...(vehiclesResult?.data ?? []).map(
-      (v: {id: string; name: string; plate: string}) => ({
+      (v: {id: string; name: string; plate: string | null}) => ({
         value: v.id,
-        label: `${v.name} (${v.plate})`,
+        label: vehicleLabel(v),
       }),
     ),
     {value: "__manual__", label: "Escribir manualmente"},

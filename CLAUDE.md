@@ -39,7 +39,7 @@ src/pages/
 ```
 
 ## Rutas
-`/`, `/albaranes`, `/albaranes/nuevo`, `/albaranes/:id`, `/albaranes/:id/editar`, `/mantenimiento/{clientes,obras,materiales,servicios,vehiculos,operarios,usuarios}`, `/login`, `/forgot-password`, `/reset-password`.
+`/`, `/albaranes`, `/albaranes/nuevo`, `/albaranes/:id`, `/albaranes/:id/editar`, `/mantenimiento/{clientes,obras,materiales,servicios,vehiculos,operarios,usuarios}`, `/mantenimiento/vehiculos/:id` (ficha de mantenimiento de la máquina o vehículo: `VehiclesPage/VehicleMaintenancePage.tsx`; tipos y `vehicleLabel` en `src/lib/vehicles.ts`, la matrícula puede ser null), `/login`, `/forgot-password`, `/reset-password`.
 
 ## Patrón para una página de mantenimiento
 1. Añadir métodos en `api.ts` y hooks en `useQueries.ts`.

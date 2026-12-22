@@ -14,6 +14,7 @@ import Table from "@/components/Table";
 import {Badge} from "@/components/ui/badge";
 import {Card, CardContent} from "@/components/ui/card";
 import {useInternalPart} from "@/hooks/useQueries";
+import {vehicleLabel} from "@/lib/vehicles";
 import {
   MEASURE_LABEL,
   TYPE_LABEL,
@@ -44,7 +45,7 @@ interface InternalPart {
   dieselLiters: number | null;
   workedHours: number | null;
   machineHours: number | null;
-  vehicle: {name: string; plate: string} | null;
+  vehicle: {name: string; plate: string | null} | null;
   vehicleText: string | null;
   project: {name: string; customer: {name: string}};
   worker: {firstName: string; lastName: string};
@@ -186,7 +187,7 @@ export default function InternalPartDetailPage() {
                     label="Vehículo"
                     value={
                       part.vehicle
-                        ? `${part.vehicle.name} (${part.vehicle.plate})`
+                        ? vehicleLabel(part.vehicle)
                         : (part.vehicleText ?? "—")
                     }
                   />

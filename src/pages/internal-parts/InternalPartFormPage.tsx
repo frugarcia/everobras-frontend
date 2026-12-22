@@ -20,6 +20,7 @@ import {
 import {getErrorMessage} from "@/lib/errors";
 import {ProjectForm} from "@/pages/maintenance/ProjectsPage";
 import {VehicleForm} from "@/pages/maintenance/VehiclesPage";
+import {vehicleLabel} from "@/lib/vehicles";
 import {WorkerForm} from "@/pages/maintenance/WorkersPage";
 import {MachineLines, TruckLines} from "./InternalPartLines";
 import {
@@ -76,9 +77,9 @@ export default function InternalPartFormPage() {
   const vehicleOptions = [
     {value: "none", label: "Sin vehículo"},
     ...(vehiclesResult?.data ?? []).map(
-      (v: {id: string; name: string; plate: string}) => ({
+      (v: {id: string; name: string; plate: string | null}) => ({
         value: v.id,
-        label: `${v.name} (${v.plate})`,
+        label: vehicleLabel(v),
       }),
     ),
     {value: "__manual__", label: "Escribir manualmente"},

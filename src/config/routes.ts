@@ -64,7 +64,7 @@ export const ROUTES: TNavRoute[] = [
   },
   {
     path: "/mantenimiento/vehiculos",
-    label: "Vehículos",
+    label: "Máquinas y vehículos",
     icon: IconTruck,
     group: "maintenance",
   },

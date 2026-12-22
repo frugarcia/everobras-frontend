@@ -10,6 +10,8 @@ import {
   materialsApi,
   servicesApi,
   vehiclesApi,
+  vehicleMaintenancesApi,
+  type VehicleMaintenanceInput,
   workersApi,
   suppliersApi,
   deliveryNotesApi,
@@ -17,6 +19,7 @@ import {
   proformasApi,
   usersApi,
 } from "@/lib/api";
+import type {VehicleInput} from "@/lib/vehicles";
 
 // ─── Pagination types ──────────────────────────────────────
 export interface PaginationParams {
@@ -44,6 +47,8 @@ export const queryKeys = {
   service: (id: string) => ["services", id] as const,
   vehicles: (params?: PaginationParams) => ["vehicles", params] as const,
   vehicle: (id: string) => ["vehicles", id] as const,
+  vehicleMaintenances: (vehicleId: string) =>
+    ["vehicle-maintenances", vehicleId] as const,
   workers: (params?: PaginationParams) => ["workers", params] as const,
   worker: (id: string) => ["workers", id] as const,
   suppliers: (params?: PaginationParams) => ["suppliers", params] as const,
@@ -209,10 +214,18 @@ export function useVehicles(params?: PaginationParams) {
   });
 }
 
+export function useVehicle(id: string) {
+  return useQuery({
+    queryKey: queryKeys.vehicle(id),
+    queryFn: () => vehiclesApi.getById(id),
+    enabled: !!id,
+  });
+}
+
 export function useCreateVehicle() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; plate: string }) => vehiclesApi.create(data),
+    mutationFn: (data: VehicleInput) => vehiclesApi.create(data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["vehicles"] }),
   });
 }
@@ -220,7 +233,7 @@ export function useCreateVehicle() {
 export function useUpdateVehicle() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<{ name: string; plate: string }> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Partial<VehicleInput> }) =>
       vehiclesApi.update(id, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["vehicles"] }),
   });
@@ -231,6 +244,41 @@ export function useDeleteVehicle() {
   return useMutation({
     mutationFn: (id: string) => vehiclesApi.delete(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["vehicles"] }),
+  });
+}
+
+// ─── Vehicle maintenances (ficha de mantenimiento) ─────────
+export function useVehicleMaintenances(vehicleId: string) {
+  return useQuery({
+    queryKey: queryKeys.vehicleMaintenances(vehicleId),
+    queryFn: () => vehicleMaintenancesApi.getByVehicle(vehicleId),
+    enabled: !!vehicleId,
+  });
+}
+
+export function useCreateVehicleMaintenance() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: VehicleMaintenanceInput & {vehicleId: string}) =>
+      vehicleMaintenancesApi.create(data),
+    onSuccess: () => qc.invalidateQueries({queryKey: ["vehicle-maintenances"]}),
+  });
+}
+
+export function useUpdateVehicleMaintenance() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({id, data}: {id: string; data: VehicleMaintenanceInput}) =>
+      vehicleMaintenancesApi.update(id, data),
+    onSuccess: () => qc.invalidateQueries({queryKey: ["vehicle-maintenances"]}),
+  });
+}
+
+export function useDeleteVehicleMaintenance() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => vehicleMaintenancesApi.delete(id),
+    onSuccess: () => qc.invalidateQueries({queryKey: ["vehicle-maintenances"]}),
   });
 }
 

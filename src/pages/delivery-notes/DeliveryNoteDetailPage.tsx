@@ -15,6 +15,7 @@ import Table from "@/components/Table";
 import {Badge} from "@/components/ui/badge";
 import {Card, CardContent} from "@/components/ui/card";
 import {useDeliveryNote} from "@/hooks/useQueries";
+import {vehicleLabel} from "@/lib/vehicles";
 
 interface DeliveryNoteLine {
   id: string;
@@ -43,7 +44,7 @@ interface DeliveryNote {
   attachmentKey: string | null;
   attachmentName: string | null;
   imageUrl: string | null;
-  vehicle: {id: string; name: string; plate: string} | null;
+  vehicle: {id: string; name: string; plate: string | null} | null;
   vehicleText: string | null;
   observations: string | null;
   project: {name: string; customer: {name: string}};
@@ -231,7 +232,7 @@ export default function DeliveryNoteDetailPage() {
                     label="Vehículo"
                     value={
                       note.vehicle
-                        ? `${note.vehicle.name} (${note.vehicle.plate})`
+                        ? vehicleLabel(note.vehicle)
                         : (note.vehicleText ?? "—")
                     }
                   />

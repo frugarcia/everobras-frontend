@@ -1,11 +1,12 @@
 import {useEffect, useState} from "react";
 import {useNavigate, useParams} from "react-router-dom";
+import {Tabs} from "@base-ui/react/tabs";
 import {
   IconCancel,
   IconCirclePlus,
   IconDeviceFloppy,
+  IconCopy,
   IconEdit,
-  IconFileInvoice,
   IconPlus,
   IconTrash,
 } from "@tabler/icons-react";
@@ -48,6 +49,11 @@ const SIGNED_OPTIONS = [
   {value: "false", label: "No"},
 ];
 
+const EXECUTION_OPTIONS = [
+  {value: "propio", label: "Operario propio"},
+  {value: "subcontratado", label: "Empresa subcontratada"},
+];
+
 interface PurchaseNote {
   supplierId: string;
   number: string;
@@ -55,16 +61,18 @@ interface PurchaseNote {
   attachmentKey: string | null;
   attachmentName: string | null;
   lines: NoteLine[];
+  linesLocked: boolean;
 }
 
-function emptyPurchaseNote(): PurchaseNote {
+function emptyPurchaseNote(salesDate: string): PurchaseNote {
   return {
     supplierId: "",
     number: "",
-    date: new Date().toISOString().split("T")[0],
+    date: salesDate,
     attachmentKey: null,
     attachmentName: null,
-    lines: [EMPTY_NOTE_LINE],
+    lines: [{...EMPTY_NOTE_LINE}],
+    linesLocked: false,
   };
 }
 
@@ -77,10 +85,14 @@ export default function DeliveryNoteFormPage() {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [signed, setSigned] = useState("false");
   const [projectId, setProjectId] = useState("");
+  const [execution, setExecution] = useState("propio");
   const [workerId, setWorkerId] = useState("");
+  const [supplierId, setSupplierId] = useState("");
   const [vehicleId, setVehicleId] = useState<string | null>(null);
   const [vehicleText, setVehicleText] = useState("");
   const [observations, setObservations] = useState("");
+  const [loadingZone, setLoadingZone] = useState("");
+  const [unloadingZone, setUnloadingZone] = useState("");
   const [attachmentKey, setAttachmentKey] = useState<string | null>(null);
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
   const [pendingUploads, setPendingUploads] = useState(0);
@@ -151,10 +163,13 @@ export default function DeliveryNoteFormPage() {
         date: string;
         signed: boolean;
         projectId: string;
-        workerId: string;
+        workerId: string | null;
+        supplierId: string | null;
         vehicleId: string | null;
         vehicleText: string | null;
         observations: string | null;
+        loadingZone: string | null;
+        unloadingZone: string | null;
         attachmentKey: string | null;
         attachmentName: string | null;
         lines: NoteLine[];
@@ -171,15 +186,28 @@ export default function DeliveryNoteFormPage() {
       setDate(note.date.split("T")[0]);
       setSigned(note.signed ? "true" : "false");
       setProjectId(note.projectId);
-      setWorkerId(note.workerId);
-      if (note.vehicleId) {
-        setVehicleId(note.vehicleId);
+      if (note.supplierId) {
+        setExecution("subcontratado");
+        setSupplierId(note.supplierId);
+        setWorkerId("");
+        setVehicleId(null);
         setIsManualVehicle(false);
-      } else if (note.vehicleText) {
-        setVehicleText(note.vehicleText);
-        setIsManualVehicle(true);
+        setVehicleText(note.vehicleText ?? "");
+      } else {
+        setExecution("propio");
+        setWorkerId(note.workerId ?? "");
+        setSupplierId("");
+        if (note.vehicleId) {
+          setVehicleId(note.vehicleId);
+          setIsManualVehicle(false);
+        } else if (note.vehicleText) {
+          setVehicleText(note.vehicleText);
+          setIsManualVehicle(true);
+        }
       }
       setObservations(note.observations ?? "");
+      setLoadingZone(note.loadingZone ?? "");
+      setUnloadingZone(note.unloadingZone ?? "");
       setAttachmentKey(note.attachmentKey);
       setAttachmentName(note.attachmentName);
       setLines(
@@ -205,11 +233,21 @@ export default function DeliveryNoteFormPage() {
             quantity: line.quantity,
             price: line.price,
           })),
+          linesLocked: true,
         })),
       );
       setFormReady(true);
     }
   }, [isEdit, existingNote]);
+
+  const changeExecution = (next: string) => {
+    setExecution(next === "subcontratado" ? "subcontratado" : "propio");
+    setWorkerId("");
+    setSupplierId("");
+    setVehicleId(null);
+    setVehicleText("");
+    setIsManualVehicle(false);
+  };
 
   const handleVehicleChange = (v: string) => {
     if (v === "__manual__") {
@@ -232,6 +270,46 @@ export default function DeliveryNoteFormPage() {
     );
   };
 
+  const changeSalesDate = (next: string) => {
+    setPurchaseNotes((notes) =>
+      notes.map((note) => (note.date === date ? {...note, date: next} : note)),
+    );
+    setDate(next);
+  };
+
+  const duplicatePurchaseNote = (index: number) => {
+    setPurchaseNotes((notes) => {
+      const source = notes[index];
+      const copy: PurchaseNote = {
+        supplierId: source.supplierId,
+        number: "",
+        date: source.date,
+        attachmentKey: null,
+        attachmentName: null,
+        lines: source.lines.map((line) => ({...line})),
+        linesLocked: false,
+      };
+      const next = [
+        ...notes.slice(0, index + 1),
+        copy,
+        ...notes.slice(index + 1),
+      ];
+      return next.map((note, i) =>
+        i === index + 1 ? note : {...note, linesLocked: true},
+      );
+    });
+  };
+
+  const addPurchaseNote = () => {
+    setPurchaseNotes((notes) => {
+      const next = [...notes, emptyPurchaseNote(date)];
+      const openIndex = next.length - 1;
+      return next.map((note, i) =>
+        i === openIndex ? note : {...note, linesLocked: true},
+      );
+    });
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (purchaseNotes.some((note) => !note.supplierId)) {
@@ -243,15 +321,23 @@ export default function DeliveryNoteFormPage() {
       return;
     }
 
+    const subcontracted = execution === "subcontratado";
     const payload = {
       number: number.trim() || null,
       date,
       signed: signed === "true",
       projectId,
-      workerId,
-      vehicleId: !isManualVehicle ? vehicleId : null,
-      vehicleText: isManualVehicle ? vehicleText || null : null,
+      workerId: subcontracted ? null : workerId,
+      supplierId: subcontracted ? supplierId : null,
+      vehicleId: subcontracted || isManualVehicle ? null : vehicleId,
+      vehicleText: subcontracted
+        ? vehicleText.trim() || null
+        : isManualVehicle
+          ? vehicleText || null
+          : null,
       observations: observations.trim() || null,
+      loadingZone: loadingZone.trim() || null,
+      unloadingZone: unloadingZone.trim() || null,
       attachmentKey,
       attachmentName,
       lines: toPayloadLines(lines),
@@ -292,6 +378,31 @@ export default function DeliveryNoteFormPage() {
         <form noValidate onSubmit={handleSubmit}>
           <Card className="p-4">
             <CardContent className="flex flex-col gap-6">
+              <Tabs.Root defaultValue="venta" className="flex flex-col gap-6">
+                <Tabs.List className="inline-flex w-fit gap-1 rounded-lg bg-muted p-1">
+                  <Tabs.Tab
+                    value="venta"
+                    className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground outline-none data-active:bg-background data-active:text-foreground data-active:shadow-sm"
+                  >
+                    Albarán de venta
+                  </Tabs.Tab>
+                  <Tabs.Tab
+                    value="compra"
+                    className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground outline-none data-active:bg-background data-active:text-foreground data-active:shadow-sm"
+                  >
+                    Albaranes de compra
+                    <span className="rounded-full bg-background px-1.5 text-xs tabular-nums">
+                      {purchaseNotes.length}
+                    </span>
+                  </Tabs.Tab>
+                </Tabs.List>
+                <Tabs.Panel
+                  value="venta"
+                  keepMounted
+                  className="flex flex-col gap-8"
+                >
+              <div className="flex flex-col gap-4">
+                <h3 className="text-lg font-semibold">Datos del albarán</h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <AppInput
                   label="Nº albarán"
@@ -303,7 +414,7 @@ export default function DeliveryNoteFormPage() {
                   type="date"
                   isRequired
                   value={date}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={(e) => changeSalesDate(e.target.value)}
                 />
                 <AppCombobox
                   label="Obra"
@@ -321,43 +432,77 @@ export default function DeliveryNoteFormPage() {
                     />
                   )}
                 />
-                <AppCombobox
-                  label="Operario"
-                  isRequired
-                  placeholder="Seleccionar operario"
-                  options={workerOptions}
-                  value={workerId}
-                  onChange={setWorkerId}
-                  createLabel="Añadir nuevo operario"
-                  renderCreateForm={(close) => (
-                    <WorkerForm
-                      item={null}
-                      onClose={close}
-                      onCreated={setWorkerId}
-                    />
-                  )}
+                <AppSelect
+                  label="Ejecución"
+                  options={EXECUTION_OPTIONS}
+                  value={execution}
+                  onChange={changeExecution}
                 />
+                {execution === "subcontratado" ? (
+                  <AppCombobox
+                    label="Empresa subcontratada"
+                    isRequired
+                    placeholder="Seleccionar empresa"
+                    options={supplierOptions}
+                    value={supplierId}
+                    onChange={setSupplierId}
+                    createLabel="Añadir nuevo proveedor"
+                    renderCreateForm={(close) => (
+                      <SupplierForm
+                        item={null}
+                        onClose={close}
+                        onCreated={setSupplierId}
+                      />
+                    )}
+                  />
+                ) : (
+                  <AppCombobox
+                    label="Operario"
+                    isRequired
+                    placeholder="Seleccionar operario"
+                    options={workerOptions}
+                    value={workerId}
+                    onChange={setWorkerId}
+                    createLabel="Añadir nuevo operario"
+                    renderCreateForm={(close) => (
+                      <WorkerForm
+                        item={null}
+                        onClose={close}
+                        onCreated={setWorkerId}
+                      />
+                    )}
+                  />
+                )}
                 <AppSelect
                   label="Firmado"
                   options={SIGNED_OPTIONS}
                   value={signed}
                   onChange={(v) => setSigned(v || "false")}
                 />
-                <AppCombobox
-                  label="Vehículo"
-                  options={vehicleOptions}
-                  value={isManualVehicle ? "__manual__" : (vehicleId ?? "none")}
-                  onChange={handleVehicleChange}
-                  createLabel="Añadir nuevo vehículo"
-                  renderCreateForm={(close) => (
-                    <VehicleForm
-                      item={null}
-                      onClose={close}
-                      onCreated={handleVehicleChange}
-                    />
-                  )}
-                />
-                {isManualVehicle && (
+                {execution === "subcontratado" ? (
+                  <AppInput
+                    label="Matrícula"
+                    placeholder="Matrícula del vehículo"
+                    value={vehicleText}
+                    onChange={(e) => setVehicleText(e.target.value)}
+                  />
+                ) : (
+                  <AppCombobox
+                    label="Vehículo"
+                    options={vehicleOptions}
+                    value={isManualVehicle ? "__manual__" : (vehicleId ?? "none")}
+                    onChange={handleVehicleChange}
+                    createLabel="Añadir nuevo vehículo"
+                    renderCreateForm={(close) => (
+                      <VehicleForm
+                        item={null}
+                        onClose={close}
+                        onCreated={handleVehicleChange}
+                      />
+                    )}
+                  />
+                )}
+                {execution !== "subcontratado" && isManualVehicle && (
                   <AppInput
                     label="Vehículo (manual)"
                     placeholder="Escribir nombre del vehículo"
@@ -365,6 +510,16 @@ export default function DeliveryNoteFormPage() {
                     onChange={(e) => setVehicleText(e.target.value)}
                   />
                 )}
+                <AppInput
+                  label="Zona de carga"
+                  value={loadingZone}
+                  onChange={(e) => setLoadingZone(e.target.value)}
+                />
+                <AppInput
+                  label="Zona de descarga"
+                  value={unloadingZone}
+                  onChange={(e) => setUnloadingZone(e.target.value)}
+                />
                 <div className="sm:col-span-2 lg:col-span-3">
                   <AppTextarea
                     label="Observaciones"
@@ -390,50 +545,66 @@ export default function DeliveryNoteFormPage() {
                   />
                 </div>
               </div>
+              </div>
 
               <DeliveryNoteLines
+                title="Líneas de venta"
                 lines={lines}
                 materialOptions={materialOptions}
                 serviceOptions={serviceOptions}
                 onChange={setLines}
               />
-
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconFileInvoice size={20} className="text-muted-foreground" />
-                    <h3 className="text-lg font-semibold">Albaranes de compra</h3>
-                  </div>
-                  <ButtonBordered
-                    label="Añadir albarán de compra"
-                    color="blue-600"
-                    startContent={<IconPlus />}
-                    onPress={() =>
-                      setPurchaseNotes([...purchaseNotes, emptyPurchaseNote()])
-                    }
-                  />
-                </div>
+                </Tabs.Panel>
+                <Tabs.Panel
+                  value="compra"
+                  keepMounted
+                  className="flex flex-col gap-4"
+                >
+              <div className="flex flex-col gap-4">
                 <p className="text-sm text-muted-foreground">
-                  La obra y el operario son los del albarán de venta.
+                  La obra es la del albarán de venta. La fecha se copia de la venta y se puede cambiar.
                 </p>
-                {purchaseNotes.map((purchase, index) => (
+                {purchaseNotes.map((purchase, index) => {
+                  const supplierName = supplierOptions.find(
+                    (option: {value: string; label: string}) =>
+                      option.value === purchase.supplierId,
+                  )?.label;
+                  return (
                   <div
                     key={index}
                     className="flex flex-col gap-4 rounded-lg border p-4"
                   >
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <h4 className="font-semibold">
-                        Albarán de compra {index + 1}
+                        {supplierName ?? `Albarán de compra ${index + 1}`}
                       </h4>
-                      <ButtonTable
-                        tooltip="Quitar albarán de compra"
-                        icon={<IconTrash size={20} className="stroke-red-600" />}
-                        onClick={() =>
-                          setPurchaseNotes(
-                            purchaseNotes.filter((_, i) => i !== index),
-                          )
-                        }
-                      />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <ButtonBordered
+                          label="Duplicar"
+                          color="blue-600"
+                          startContent={<IconCopy size={16} />}
+                          onPress={() => duplicatePurchaseNote(index)}
+                        />
+                        {purchase.linesLocked ? (
+                          <ButtonBordered
+                            label="Editar líneas"
+                            color="blue-600"
+                            startContent={<IconEdit size={16} />}
+                            onPress={() =>
+                              updatePurchaseNote(index, {linesLocked: false})
+                            }
+                          />
+                        ) : null}
+                        <ButtonTable
+                          tooltip="Quitar albarán de compra"
+                          icon={<IconTrash size={20} className="stroke-red-600" />}
+                          onClick={() =>
+                            setPurchaseNotes(
+                              purchaseNotes.filter((_, i) => i !== index),
+                            )
+                          }
+                        />
+                      </div>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                       <AppCombobox
@@ -493,11 +664,22 @@ export default function DeliveryNoteFormPage() {
                       lines={purchase.lines}
                       materialOptions={materialOptions}
                       serviceOptions={serviceOptions}
+                      readOnly={purchase.linesLocked}
                       onChange={(next) => updatePurchaseNote(index, {lines: next})}
                     />
                   </div>
-                ))}
+                  );
+                })}
+                <ButtonBordered
+                  label="Añadir albarán de compra"
+                  color="blue-600"
+                  className="w-full"
+                  startContent={<IconPlus />}
+                  onPress={addPurchaseNote}
+                />
               </div>
+                </Tabs.Panel>
+              </Tabs.Root>
             </CardContent>
             <CardFooter>
               <div className="flex w-full justify-end gap-4">
@@ -515,7 +697,10 @@ export default function DeliveryNoteFormPage() {
                   startContent={<IconDeviceFloppy />}
                   isLoading={isPending}
                   isDisabled={
-                    isPending || pendingUploads > 0 || !projectId || !workerId
+                    isPending ||
+                    pendingUploads > 0 ||
+                    !projectId ||
+                    (execution === "subcontratado" ? !supplierId : !workerId)
                   }
                 />
               </div>

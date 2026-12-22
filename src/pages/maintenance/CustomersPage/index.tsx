@@ -33,7 +33,15 @@ const columns: ColumnDef<Customer, unknown>[] = [
   },
 ];
 
-function CustomerForm({item, onClose}: {item: Customer | null; onClose: () => void}) {
+export function CustomerForm({
+  item,
+  onClose,
+  onCreated,
+}: {
+  item: Customer | null
+  onClose: () => void
+  onCreated?: (id: string) => void
+}) {
   const createMutation = useCreateCustomer();
   const updateMutation = useUpdateCustomer();
 
@@ -48,7 +56,8 @@ function CustomerForm({item, onClose}: {item: Customer | null; onClose: () => vo
         if (item) {
           await updateMutation.mutateAsync({id: item.id, data: value});
         } else {
-          await createMutation.mutateAsync(value);
+          const created = await createMutation.mutateAsync(value);
+          onCreated?.(created.id);
         }
         toast.success(item ? "Cambios guardados" : "Registro creado correctamente");
         onClose();

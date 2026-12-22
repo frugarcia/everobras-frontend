@@ -285,6 +285,14 @@ export const proformasApi = {
       .then((r) => r.data as Blob),
 };
 
+export const purchaseNotesApi = {
+  getAll: () => api.get("/purchase-notes").then((r) => r.data),
+  getById: (id: string) => api.get(`/purchase-notes/${id}`).then((r) => r.data),
+  update: (id: string, data: unknown) =>
+    api.put(`/purchase-notes/${id}`, data).then((r) => r.data),
+  delete: (id: string) => api.delete(`/purchase-notes/${id}`).then((r) => r.data),
+};
+
 export const deliveryNotesApi = {
   getAll: (params?: Record<string, string>) =>
     api.get("/delivery-notes", {params}).then((r) => r.data),
@@ -296,6 +304,8 @@ export const deliveryNotesApi = {
     api.put(`/delivery-notes/${id}`, data).then((r) => r.data),
   delete: (id: string) =>
     api.delete(`/delivery-notes/${id}`).then((r) => r.data),
+  setPrices: (data: unknown) =>
+    api.put("/delivery-notes/prices", data).then((r) => r.data),
 };
 
 export type ScanFolder = "delivery-notes" | "purchase-notes";

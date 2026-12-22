@@ -1,3 +1,4 @@
+import {Tabs} from "@base-ui/react/tabs";
 import {useNavigate, useParams} from "react-router-dom";
 import {
   getCoreRowModel,
@@ -15,6 +16,7 @@ import Table from "@/components/Table";
 import {Badge} from "@/components/ui/badge";
 import {Card, CardContent} from "@/components/ui/card";
 import {useDeliveryNote} from "@/hooks/useQueries";
+import {formatQuantity, formatUnitPrice} from "@/lib/amounts";
 import {vehicleLabel} from "@/lib/vehicles";
 
 interface DeliveryNoteLine {
@@ -46,9 +48,12 @@ interface DeliveryNote {
   imageUrl: string | null;
   vehicle: {id: string; name: string; plate: string | null} | null;
   vehicleText: string | null;
+  worker: {firstName: string; lastName: string} | null;
+  supplier: {commercialName: string; cif: string} | null;
   observations: string | null;
+  loadingZone: string | null;
+  unloadingZone: string | null;
   project: {name: string; customer: {name: string}};
-  worker: {firstName: string; lastName: string};
   lines: DeliveryNoteLine[];
   purchaseNotes: PurchaseNote[];
   createdAt: string;
@@ -56,11 +61,6 @@ interface DeliveryNote {
   createdBy: {id: string; name: string} | null;
   updatedBy: {id: string; name: string} | null;
 }
-
-const euros = (value: number) =>
-  new Intl.NumberFormat("es-ES", {style: "currency", currency: "EUR"}).format(
-    value,
-  );
 
 const formatDateTime = (value: string) =>
   new Date(value).toLocaleString("es-ES", {
@@ -84,12 +84,13 @@ const lineColumns: ColumnDef<DeliveryNoteLine, unknown>[] = [
     accessorKey: "quantity",
     header: "Cantidad",
     meta: {headerClassName: "text-right", rowClassName: "text-right"},
+    cell: ({row}) => formatQuantity(row.original.quantity),
   },
   {
     id: "price",
     header: "Precio",
     meta: {headerClassName: "text-right", rowClassName: "text-right"},
-    cell: ({row}) => euros(row.original.price),
+    cell: ({row}) => formatUnitPrice(row.original.price),
   },
   {
     id: "total",
@@ -98,7 +99,7 @@ const lineColumns: ColumnDef<DeliveryNoteLine, unknown>[] = [
       headerClassName: "text-right",
       rowClassName: "text-right font-medium",
     },
-    cell: ({row}) => euros(row.original.quantity * row.original.price),
+    cell: ({row}) => formatUnitPrice(row.original.quantity * row.original.price),
   },
 ];
 
@@ -144,7 +145,7 @@ function PurchaseNoteBlock({note}: {note: PurchaseNote}) {
         <ItemCard
           className="min-w-48 text-right"
           label="Total albarán de compra"
-          value={<span className="text-lg">{euros(total)}</span>}
+          value={<span className="text-lg">{formatUnitPrice(total)}</span>}
         />
       </div>
     </div>
@@ -189,7 +190,25 @@ export default function DeliveryNoteDetailPage() {
 
       <RenderWhenLoad isLoading={isLoading} error={error}>
         {note ? (
-          <div className="flex flex-col gap-4">
+          <Tabs.Root defaultValue="venta" className="flex flex-col gap-4">
+            <Tabs.List className="inline-flex w-fit gap-1 rounded-lg bg-muted p-1">
+              <Tabs.Tab
+                value="venta"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground outline-none data-active:bg-background data-active:text-foreground data-active:shadow-sm"
+              >
+                Albarán de venta
+              </Tabs.Tab>
+              <Tabs.Tab
+                value="compra"
+                className="inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground outline-none data-active:bg-background data-active:text-foreground data-active:shadow-sm"
+              >
+                Albaranes de compra
+                <span className="rounded-full bg-background px-1.5 text-xs tabular-nums">
+                  {note.purchaseNotes.length}
+                </span>
+              </Tabs.Tab>
+            </Tabs.List>
+            <Tabs.Panel value="venta" keepMounted className="flex flex-col gap-4">
             <Card>
               <CardContent>
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -224,17 +243,37 @@ export default function DeliveryNoteDetailPage() {
                     value={note.project?.customer?.name ?? "—"}
                   />
                   <ItemCard label="Obra" value={note.project?.name ?? "—"} />
+                  {note.supplier ? (
+                    <>
+                      <ItemCard
+                        label="Empresa subcontratada"
+                        value={`${note.supplier.commercialName} (${note.supplier.cif})`}
+                      />
+                      <ItemCard
+                        label="Matrícula"
+                        value={note.vehicleText?.trim() || "—"}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <ItemCard
+                        label="Operario"
+                        value={`${note.worker?.firstName ?? ""} ${note.worker?.lastName ?? ""}`.trim()}
+                      />
+                      <ItemCard
+                        label="Vehículo"
+                        value={
+                          note.vehicle
+                            ? vehicleLabel(note.vehicle)
+                            : (note.vehicleText ?? "—")
+                        }
+                      />
+                    </>
+                  )}
+                  <ItemCard label="Zona de carga" value={note.loadingZone?.trim() || "—"} />
                   <ItemCard
-                    label="Operario"
-                    value={`${note.worker?.firstName ?? ""} ${note.worker?.lastName ?? ""}`.trim()}
-                  />
-                  <ItemCard
-                    label="Vehículo"
-                    value={
-                      note.vehicle
-                        ? vehicleLabel(note.vehicle)
-                        : (note.vehicleText ?? "—")
-                    }
+                    label="Zona de descarga"
+                    value={note.unloadingZone?.trim() || "—"}
                   />
                   <ItemCard
                     className="md:col-span-2 lg:col-span-3"
@@ -266,19 +305,22 @@ export default function DeliveryNoteDetailPage() {
               <ItemCard
                 className="min-w-48 text-right"
                 label="Total albarán de venta"
-                value={<span className="text-lg">{euros(total)}</span>}
+                value={<span className="text-lg">{formatUnitPrice(total)}</span>}
               />
             </div>
-
-            {note.purchaseNotes.length > 0 ? (
-              <div className="flex flex-col gap-3">
-                <h3 className="text-lg font-semibold">Albaranes de compra</h3>
-                {note.purchaseNotes.map((purchase) => (
+            </Tabs.Panel>
+            <Tabs.Panel value="compra" keepMounted className="flex flex-col gap-3">
+              {note.purchaseNotes.length > 0 ? (
+                note.purchaseNotes.map((purchase) => (
                   <PurchaseNoteBlock key={purchase.id} note={purchase} />
-                ))}
-              </div>
-            ) : null}
-          </div>
+                ))
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No hay albaranes de compra.
+                </p>
+              )}
+            </Tabs.Panel>
+          </Tabs.Root>
         ) : null}
       </RenderWhenLoad>
     </div>

@@ -361,7 +361,7 @@ export default function InternalPartFormPage() {
                       label="Kms inicio"
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="0.001"
                       isRequired
                       value={startKm}
                       onChange={(e) => setStartKm(e.target.value)}
@@ -370,7 +370,7 @@ export default function InternalPartFormPage() {
                       label="Kms final"
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="0.001"
                       isRequired
                       value={endKm}
                       onChange={(e) => setEndKm(e.target.value)}
@@ -379,7 +379,7 @@ export default function InternalPartFormPage() {
                       label="Litros gasoil"
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="0.001"
                       isRequired
                       value={dieselLiters}
                       onChange={(e) => setDieselLiters(e.target.value)}
@@ -408,7 +408,7 @@ export default function InternalPartFormPage() {
                       label="Total horas trabajadas"
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="0.001"
                       isRequired
                       value={workedHours}
                       onChange={(e) => setWorkedHours(e.target.value)}
@@ -417,7 +417,7 @@ export default function InternalPartFormPage() {
                       label="Total horas máquina"
                       type="number"
                       min="0"
-                      step="0.01"
+                      step="0.001"
                       isRequired
                       value={machineHours}
                       onChange={(e) => setMachineHours(e.target.value)}

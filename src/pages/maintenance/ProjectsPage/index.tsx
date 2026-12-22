@@ -7,7 +7,7 @@ import CrudPage from "@/components/CrudPage";
 import LinkTable from "@/components/LinkTable";
 import FormModal from "@/components/FormModal";
 import {AppInput} from "@/components/ui/app-input";
-import {AppSelect} from "@/components/ui/app-select";
+import {AppCombobox} from "@/components/ui/app-combobox";
 import {
   useProjects,
   useCreateProject,
@@ -17,6 +17,7 @@ import {
 } from "@/hooks/useQueries";
 import {getErrorMessage} from "@/lib/errors";
 import {fieldErrorProps} from "@/lib/form";
+import {CustomerForm} from "@/pages/maintenance/CustomersPage";
 import {projectSchema} from "./validations";
 
 interface Project {
@@ -95,13 +96,21 @@ export function ProjectForm({
       </form.Field>
       <form.Field name="customerId">
         {(field) => (
-          <AppSelect
+          <AppCombobox
             label="Cliente"
             isRequired
             placeholder="Seleccionar cliente"
             options={customerOptions}
             value={field.state.value}
             onChange={field.handleChange}
+            createLabel="Añadir nuevo cliente"
+            renderCreateForm={(close) => (
+              <CustomerForm
+                item={null}
+                onClose={close}
+                onCreated={field.handleChange}
+              />
+            )}
             {...fieldErrorProps(field)}
           />
         )}

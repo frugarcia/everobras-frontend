@@ -4,6 +4,7 @@ import {
   IconClipboardList,
   IconFileInvoice,
   IconFileText,
+  IconReceipt,
   IconHelmet,
   IconLayoutDashboard,
   IconPackage,
@@ -25,6 +26,12 @@ export type TNavRoute = {
 export const ROUTES: TNavRoute[] = [
   {path: "/", label: "Inicio", icon: IconLayoutDashboard, group: "main"},
   {path: "/albaranes", label: "Albaranes de venta", icon: IconFileText, group: "main"},
+  {
+    path: "/albaranes-compra",
+    label: "Albaranes de compra",
+    icon: IconReceipt,
+    group: "main",
+  },
   {path: "/proformas", label: "Proformas", icon: IconFileInvoice, group: "main"},
   {
     path: "/partes-internos",

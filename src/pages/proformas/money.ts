@@ -64,9 +64,4 @@ export function formatEuros(value: number) {
   }).format(value);
 }
 
-export function formatQuantity(value: number) {
-  return new Intl.NumberFormat("es-ES", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 4,
-  }).format(value);
-}
+export {formatQuantity, formatUnitPrice} from "@/lib/amounts";

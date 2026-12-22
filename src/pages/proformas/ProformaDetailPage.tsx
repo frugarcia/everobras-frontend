@@ -21,6 +21,7 @@ import {
   formatDay,
   formatEuros,
   formatQuantity,
+  formatUnitPrice,
   lineAmount,
   proformaTotals,
 } from "./money";
@@ -65,7 +66,7 @@ const columns: ColumnDef<ProformaLine, unknown>[] = [
     id: "unitPrice",
     header: "Precio unit.",
     meta: {headerClassName: "text-right", rowClassName: "text-right"},
-    cell: ({row}) => formatQuantity(row.original.unitPrice),
+    cell: ({row}) => formatUnitPrice(row.original.unitPrice),
   },
   {
     id: "amount",

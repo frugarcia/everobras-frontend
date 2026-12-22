@@ -63,7 +63,7 @@ export function TruckLines({
             label="Total viaje/horas"
             type="number"
             min="0"
-            step="0.01"
+            step="0.001"
             className="bg-background"
             value={line.amount}
             onChange={(e) => updateLine(index, {amount: e.target.value})}
@@ -130,7 +130,7 @@ export function MachineLines({
             label="Total horas"
             type="number"
             min="0"
-            step="0.01"
+            step="0.001"
             className="bg-background"
             value={line.totalHours}
             onChange={(e) => updateLine(index, {totalHours: e.target.value})}

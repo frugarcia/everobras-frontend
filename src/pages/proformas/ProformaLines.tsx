@@ -74,7 +74,7 @@ export default function ProformaLines({
               label="Medición"
               type="number"
               min="0"
-              step="0.01"
+              step="0.001"
               className="bg-background"
               value={line.quantity}
               onChange={(e) => updateLine(index, {quantity: e.target.value})}
@@ -83,7 +83,7 @@ export default function ProformaLines({
               label="Precio unit."
               type="number"
               min="0"
-              step="0.0001"
+              step="0.001"
               className="bg-background"
               value={line.unitPrice}
               onChange={(e) => updateLine(index, {unitPrice: e.target.value})}

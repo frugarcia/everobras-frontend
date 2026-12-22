@@ -8,7 +8,7 @@ import {
   useReactTable,
   type ColumnDef,
 } from "@tanstack/react-table";
-import {IconEdit, IconEye, IconPlus, IconTrash} from "@tabler/icons-react";
+import {IconCurrencyEuro, IconEdit, IconEye, IconPlus, IconTrash} from "@tabler/icons-react";
 import {toast} from "sonner";
 import ButtonBordered from "@/components/ButtonBordered";
 import ButtonTable from "@/components/ButtonTable";
@@ -36,7 +36,8 @@ interface DeliveryNote {
   vehicle: {id: string; name: string; plate: string | null} | null;
   vehicleText: string | null;
   project: {id: string; name: string; customer: {id: string; name: string}};
-  worker: {id: string; firstName: string; lastName: string};
+  worker: {id: string; firstName: string; lastName: string} | null;
+  supplier: {id: string; commercialName: string} | null;
   lines: unknown[];
   purchaseNotes: unknown[];
 }
@@ -147,7 +148,9 @@ export default function DeliveryNotesListPage() {
       id: "worker",
       header: "Operario",
       accessorFn: (row) =>
-        `${row.worker?.firstName ?? ""} ${row.worker?.lastName ?? ""}`.trim(),
+        row.supplier
+          ? row.supplier.commercialName
+          : `${row.worker?.firstName ?? ""} ${row.worker?.lastName ?? ""}`.trim(),
     },
     {
       id: "vehicle",
@@ -200,13 +203,22 @@ export default function DeliveryNotesListPage() {
     <div className="flex w-full flex-col gap-6">
       <TitleSegment path="/albaranes" />
       <div className="flex flex-col gap-6 py-4">
-        <ButtonBordered
-          label="Añadir nuevo albarán de venta"
-          color="green-600"
-          onPress={() => navigate("/albaranes/nuevo")}
-          startContent={<IconPlus />}
-          className="w-fit"
-        />
+        <div className="flex flex-wrap gap-3">
+          <ButtonBordered
+            label="Añadir nuevo albarán de venta"
+            color="green-600"
+            onPress={() => navigate("/albaranes/nuevo")}
+            startContent={<IconPlus />}
+            className="w-fit"
+          />
+          <ButtonBordered
+            label="Establecer precios"
+            color="blue-600"
+            onPress={() => navigate("/albaranes/precios")}
+            startContent={<IconCurrencyEuro />}
+            className="w-fit"
+          />
+        </div>
         <div className="grid gap-4 md:grid-cols-[2fr_1fr_1fr]">
           <AppInput
             type="text"

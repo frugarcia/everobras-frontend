@@ -12,6 +12,10 @@ import LoginPage from "@/pages/LoginPage";
 import DeliveryNotesListPage from "@/pages/delivery-notes/DeliveryNotesListPage";
 import DeliveryNoteDetailPage from "@/pages/delivery-notes/DeliveryNoteDetailPage";
 import DeliveryNoteFormPage from "@/pages/delivery-notes/DeliveryNoteFormPage";
+import SetPricesPage from "@/pages/delivery-notes/SetPricesPage";
+import PurchaseNotesListPage from "@/pages/purchase-notes/PurchaseNotesListPage";
+import PurchaseNoteDetailPage from "@/pages/purchase-notes/PurchaseNoteDetailPage";
+import PurchaseNoteFormPage from "@/pages/purchase-notes/PurchaseNoteFormPage";
 import InternalPartsListPage from "@/pages/internal-parts/InternalPartsListPage";
 import InternalPartDetailPage from "@/pages/internal-parts/InternalPartDetailPage";
 import InternalPartFormPage from "@/pages/internal-parts/InternalPartFormPage";
@@ -120,6 +124,7 @@ export default function App() {
                   path="/albaranes/nuevo"
                   element={<DeliveryNoteFormPage key="new" />}
                 />
+                <Route path="/albaranes/precios" element={<SetPricesPage />} />
                 <Route
                   path="/albaranes/:id"
                   element={<DeliveryNoteDetailPage />}
@@ -127,6 +132,18 @@ export default function App() {
                 <Route
                   path="/albaranes/:id/editar"
                   element={<DeliveryNoteFormPage key="edit" />}
+                />
+                <Route
+                  path="/albaranes-compra"
+                  element={<PurchaseNotesListPage />}
+                />
+                <Route
+                  path="/albaranes-compra/:id"
+                  element={<PurchaseNoteDetailPage />}
+                />
+                <Route
+                  path="/albaranes-compra/:id/editar"
+                  element={<PurchaseNoteFormPage />}
                 />
                 <Route path="/proformas" element={<ProformasListPage />} />
                 <Route

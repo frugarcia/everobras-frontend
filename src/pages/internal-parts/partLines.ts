@@ -57,8 +57,4 @@ export function parseAmount(value: string) {
   return amount;
 }
 
-export function formatQuantity(value: number) {
-  return new Intl.NumberFormat("es-ES", {maximumFractionDigits: 2}).format(
-    value,
-  );
-}
+export {formatQuantity} from "@/lib/amounts";

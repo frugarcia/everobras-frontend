@@ -15,6 +15,7 @@ import {
   workersApi,
   suppliersApi,
   deliveryNotesApi,
+  purchaseNotesApi,
   internalPartsApi,
   proformasApi,
   usersApi,
@@ -55,6 +56,8 @@ export const queryKeys = {
   supplier: (id: string) => ["suppliers", id] as const,
   deliveryNotes: (params?: Record<string, string>) => ["delivery-notes", params] as const,
   deliveryNote: (id: string) => ["delivery-notes", id] as const,
+  purchaseNotes: ["purchase-notes"] as const,
+  purchaseNote: (id: string) => ["purchase-notes", id] as const,
   internalParts: (params?: Record<string, string>) => ["internal-parts", params] as const,
   internalPart: (id: string) => ["internal-parts", id] as const,
   proformas: (params?: Record<string, string>) => ["proformas", params] as const,
@@ -383,7 +386,10 @@ export function useCreateDeliveryNote() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: unknown) => deliveryNotesApi.create(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["delivery-notes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["delivery-notes"] });
+      qc.invalidateQueries({ queryKey: ["purchase-notes"] });
+    },
   });
 }
 
@@ -391,7 +397,18 @@ export function useUpdateDeliveryNote() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: unknown }) => deliveryNotesApi.update(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["delivery-notes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["delivery-notes"] });
+      qc.invalidateQueries({ queryKey: ["purchase-notes"] });
+    },
+  });
+}
+
+export function useSetProjectPrices() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (data: unknown) => deliveryNotesApi.setPrices(data),
+    onSuccess: () => qc.invalidateQueries({queryKey: ["delivery-notes"]}),
   });
 }
 
@@ -399,7 +416,47 @@ export function useDeleteDeliveryNote() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deliveryNotesApi.delete(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["delivery-notes"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["delivery-notes"] });
+      qc.invalidateQueries({ queryKey: ["purchase-notes"] });
+    },
+  });
+}
+
+export function usePurchaseNotes() {
+  return useQuery({
+    queryKey: queryKeys.purchaseNotes,
+    queryFn: () => purchaseNotesApi.getAll(),
+  });
+}
+
+export function usePurchaseNote(id: string) {
+  return useQuery({
+    queryKey: queryKeys.purchaseNote(id),
+    queryFn: () => purchaseNotesApi.getById(id),
+    enabled: !!id,
+  });
+}
+
+function invalidatePurchaseNotes(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({queryKey: ["purchase-notes"]});
+  qc.invalidateQueries({queryKey: ["delivery-notes"]});
+}
+
+export function useUpdatePurchaseNote() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({id, data}: {id: string; data: unknown}) =>
+      purchaseNotesApi.update(id, data),
+    onSuccess: () => invalidatePurchaseNotes(qc),
+  });
+}
+
+export function useDeletePurchaseNote() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => purchaseNotesApi.delete(id),
+    onSuccess: () => invalidatePurchaseNotes(qc),
   });
 }
 

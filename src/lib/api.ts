@@ -336,11 +336,11 @@ export const usersApi = {
   getAll: (params?: {page?: number; limit?: number; search?: string}) =>
     api.get("/users", {params}).then((r) => r.data),
   getById: (id: string) => api.get(`/users/${id}`).then((r) => r.data),
-  create: (data: {email: string; name: string}) =>
+  create: (data: {email: string; name: string; role: "ADMIN" | "USER"}) =>
     api.post("/users", data).then((r) => r.data),
   update: (
     id: string,
-    data: Partial<{email: string; name: string}>,
+    data: Partial<{email: string; name: string; role: "ADMIN" | "USER"}>,
   ) => api.put(`/users/${id}`, data).then((r) => r.data),
   delete: (id: string) => api.delete(`/users/${id}`).then((r) => r.data),
 };

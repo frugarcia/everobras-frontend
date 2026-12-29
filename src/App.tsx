@@ -1,11 +1,11 @@
-import {BrowserRouter, Routes, Route, Navigate} from "react-router-dom";
+import {BrowserRouter, Routes, Route, Navigate, Outlet} from "react-router-dom";
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import {Toaster} from "@/components/ui/sonner";
 import {TooltipProvider} from "@/components/ui/tooltip";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import Loader from "@/components/Loader";
 import {AuthProvider} from "@/contexts/AuthContext";
-import {useAuth} from "@/hooks/useAuth";
+import {useAuth, useIsAdmin} from "@/hooks/useAuth";
 import MainLayout from "@/layouts/MainLayout";
 import Dashboard from "@/pages/Dashboard";
 import LoginPage from "@/pages/LoginPage";
@@ -59,6 +59,11 @@ function ProtectedRoute({children}: {children: React.ReactNode}) {
   }
 
   return <>{children}</>;
+}
+
+/** El servidor ya rechaza estos datos; aquí se evita llegar a una pantalla con errores. */
+function AdminRoute() {
+  return useIsAdmin() ? <Outlet /> : <Navigate to="/" replace />;
 }
 
 function PublicRoute({children}: {children: React.ReactNode}) {
@@ -203,10 +208,12 @@ export default function App() {
                   path="/mantenimiento/operarios"
                   element={<WorkersPage />}
                 />
-                <Route
-                  path="/mantenimiento/usuarios"
-                  element={<UsersPage />}
-                />
+                <Route element={<AdminRoute />}>
+                  <Route
+                    path="/mantenimiento/usuarios"
+                    element={<UsersPage />}
+                  />
+                </Route>
               </Route>
             </Routes>
           </AuthProvider>

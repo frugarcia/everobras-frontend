@@ -20,6 +20,8 @@ export type TNavRoute = {
   label: string;
   icon: Icon;
   group: "main" | "maintenance";
+  /** Solo para administradores: no sale en el menú ni se puede abrir. */
+  adminOnly?: boolean;
 };
 
 /** Entradas del sidebar y títulos de sección (TitleSegment). */
@@ -86,5 +88,6 @@ export const ROUTES: TNavRoute[] = [
     label: "Usuarios",
     icon: IconUserCog,
     group: "maintenance",
+    adminOnly: true,
   },
 ];

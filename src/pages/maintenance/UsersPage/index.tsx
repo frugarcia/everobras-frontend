@@ -6,6 +6,8 @@ import {toast} from "sonner";
 import CrudPage from "@/components/CrudPage";
 import FormModal from "@/components/FormModal";
 import {AppInput} from "@/components/ui/app-input";
+import {AppSelect} from "@/components/ui/app-select";
+import {Badge} from "@/components/ui/badge";
 import {
   useUsers,
   useCreateUser,
@@ -21,21 +23,38 @@ interface User {
   id: string;
   email: string;
   name: string;
+  role: "ADMIN" | "USER";
 }
+
+const ROLE_OPTIONS = [
+  {value: "USER", label: "Usuario"},
+  {value: "ADMIN", label: "Administrador"},
+];
 
 const columns: ColumnDef<User, unknown>[] = [
   {accessorKey: "name", header: "Nombre"},
   {accessorKey: "email", header: "Email"},
+  {
+    id: "role",
+    header: "Permisos",
+    cell: ({row}) => (
+      <Badge variant={row.original.role === "ADMIN" ? "default" : "secondary"}>
+        {row.original.role === "ADMIN" ? "Administrador" : "Usuario"}
+      </Badge>
+    ),
+  },
 ];
 
 function UserForm({item, onClose}: {item: User | null; onClose: () => void}) {
   const createMutation = useCreateUser();
   const updateMutation = useUpdateUser();
+  const {user: currentUser} = useAuth();
 
   const form = useForm({
     defaultValues: {
       name: item?.name ?? "",
       email: item?.email ?? "",
+      role: item?.role ?? ("USER" as User["role"]),
     },
     validators: {onSubmit: userSchema},
     onSubmit: async ({value}) => {
@@ -89,6 +108,23 @@ function UserForm({item, onClose}: {item: User | null; onClose: () => void}) {
           />
         )}
       </form.Field>
+      <form.Field name="role">
+        {(field) => (
+          <AppSelect
+            label="Permisos"
+            isRequired
+            // Quitárselos a uno mismo podría dejar la aplicación sin administradores.
+            isDisabled={item?.id === currentUser?.id}
+            options={ROLE_OPTIONS}
+            value={field.state.value}
+            onChange={(value) => field.handleChange(value === "ADMIN" ? "ADMIN" : "USER")}
+          />
+        )}
+      </form.Field>
+      <p className="text-sm text-muted-foreground">
+        Solo los administradores ven las fichas de los operarios, la documentación, los costes, las
+        condiciones, las tarifas y los usuarios.
+      </p>
       {!item && (
         <p className="text-sm text-muted-foreground">
           Se enviará un email al usuario para que establezca su contraseña.

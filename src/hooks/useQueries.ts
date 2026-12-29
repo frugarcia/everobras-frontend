@@ -560,7 +560,7 @@ export function useUsers(params?: PaginationParams) {
 export function useCreateUser() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { email: string; name: string }) =>
+    mutationFn: (data: { email: string; name: string; role: "ADMIN" | "USER" }) =>
       usersApi.create(data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
   });
@@ -574,7 +574,7 @@ export function useUpdateUser() {
       data,
     }: {
       id: string;
-      data: Partial<{ email: string; name: string }>;
+      data: Partial<{ email: string; name: string; role: "ADMIN" | "USER" }>;
     }) => usersApi.update(id, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["users"] }),
   });

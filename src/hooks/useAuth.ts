@@ -4,6 +4,7 @@ export interface User {
   id: string;
   email: string;
   name: string;
+  role: "ADMIN" | "USER";
 }
 
 export interface AuthContextType {
@@ -22,4 +23,9 @@ export function useAuth() {
     throw new Error("useAuth must be used within an AuthProvider");
   }
   return context;
+}
+
+/** Los datos personales, laborales y económicos son solo para administradores. */
+export function useIsAdmin() {
+  return useAuth().user?.role === "ADMIN";
 }

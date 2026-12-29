@@ -1,6 +1,6 @@
 import {NavLink, useLocation} from "react-router-dom";
 import {ROUTES, type TNavRoute} from "@/config/routes";
-import {useAuth} from "@/hooks/useAuth";
+import {useAuth, useIsAdmin} from "@/hooks/useAuth";
 import Logo from "@/components/Logo";
 import UserInfo from "@/components/UserInfo";
 import {
@@ -21,6 +21,8 @@ import {
 export default function Sidebar() {
   const {pathname} = useLocation();
   const {user, logout} = useAuth();
+  const isAdmin = useIsAdmin();
+  const routes = ROUTES.filter((item) => isAdmin || !item.adminOnly);
 
   function isActive(path: string) {
     if (path === "/") return pathname === "/";
@@ -54,7 +56,7 @@ export default function Sidebar() {
         <SidebarGroup>
           <SidebarGroupContent>
             <SidebarMenu className="gap-2 group-data-[collapsible=icon]:gap-1">
-              {renderNav(ROUTES.filter((item) => item.group === "main"))}
+              {renderNav(routes.filter((item) => item.group === "main"))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -63,7 +65,7 @@ export default function Sidebar() {
           <SidebarGroupLabel>Mantenimiento</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu className="gap-2 group-data-[collapsible=icon]:gap-1">
-              {renderNav(ROUTES.filter((item) => item.group === "maintenance"))}
+              {renderNav(routes.filter((item) => item.group === "maintenance"))}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

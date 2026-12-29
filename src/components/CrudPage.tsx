@@ -43,6 +43,11 @@ interface CrudPageProps<T> {
   getLabel: (item: T) => string;
   canDelete?: (item: T) => boolean;
   renderExtraActions?: (item: T) => ReactNode;
+  /** Desplegables de filtro, a la derecha del buscador. */
+  filters?: ReactNode;
+  /** Botones junto al de alta. */
+  headerActions?: ReactNode;
+  modalSize?: string;
 }
 
 export default function CrudPage<T>({
@@ -66,6 +71,9 @@ export default function CrudPage<T>({
   getLabel,
   canDelete,
   renderExtraActions,
+  filters,
+  headerActions,
+  modalSize = "lg",
 }: CrudPageProps<T>) {
   const [searchInput, setSearchInput] = useState("");
   // undefined = cerrado, null = nuevo, T = editar
@@ -151,13 +159,16 @@ export default function CrudPage<T>({
     <div className="flex w-full flex-col gap-6">
       <TitleSegment path={path} />
       <div className="flex flex-col gap-6 py-4">
-        <ButtonBordered
-          label={addLabel}
-          color="green-600"
-          onPress={() => setEditItem(null)}
-          startContent={<IconPlus />}
-          className="w-fit"
-        />
+        <div className="flex flex-wrap gap-3">
+          <ButtonBordered
+            label={addLabel}
+            color="green-600"
+            onPress={() => setEditItem(null)}
+            startContent={<IconPlus />}
+            className="w-fit"
+          />
+          {headerActions}
+        </div>
         <AppInput
           type="text"
           label="Buscar..."
@@ -167,6 +178,9 @@ export default function CrudPage<T>({
           isClearable
           onClear={() => setSearchInput("")}
         />
+        {filters ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{filters}</div>
+        ) : null}
         {error ? (
           <p className="text-sm text-destructive">
             {getErrorMessage(error, "Error al cargar los datos")}
@@ -184,7 +198,7 @@ export default function CrudPage<T>({
       <Modal
         isOpen={editItem !== undefined}
         onClose={() => setEditItem(undefined)}
-        size="lg"
+        size={modalSize}
       >
         <ModalContent>
           {editItem !== undefined &&

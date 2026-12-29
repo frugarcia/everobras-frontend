@@ -33,6 +33,7 @@ export function AppCombobox({
   inputClassName,
   emptyMessage = "Sin resultados",
   createLabel,
+  createSize = "lg",
   renderCreateForm,
 }: {
   label?: ReactNode
@@ -48,6 +49,8 @@ export function AppCombobox({
   inputClassName?: string
   emptyMessage?: string
   createLabel?: string
+  /** Ancho del modal de alta (los de `Modal`). */
+  createSize?: string
   renderCreateForm?: (onClose: () => void) => ReactNode
 }) {
   const {contains} = ComboboxPrimitive.useFilter({locale: "es"})
@@ -112,7 +115,7 @@ export function AppCombobox({
         <Modal
           isOpen={createOpen}
           onClose={() => setCreateOpen(false)}
-          size="lg"
+          size={createSize}
         >
           <ModalContent>
             {createOpen ? renderCreateForm(() => setCreateOpen(false)) : null}

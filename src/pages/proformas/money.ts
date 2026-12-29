@@ -29,14 +29,6 @@ export function formatDay(value: string) {
   return `${day}/${month}/${year}`;
 }
 
-export function parseAmount(value: string) {
-  const normalized = value.trim().replace(",", ".");
-  if (!normalized) return null;
-  const amount = Number(normalized);
-  if (!Number.isFinite(amount) || amount < 0) return null;
-  return amount;
-}
-
 export function roundMoney(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
 }
@@ -57,11 +49,4 @@ export function proformaTotals(
   return {base, vat, total};
 }
 
-export function formatEuros(value: number) {
-  return new Intl.NumberFormat("es-ES", {
-    style: "currency",
-    currency: "EUR",
-  }).format(value);
-}
-
-export {formatQuantity, formatUnitPrice} from "@/lib/amounts";
+export {formatEuros, formatQuantity, formatUnitPrice, parseAmount} from "@/lib/amounts";

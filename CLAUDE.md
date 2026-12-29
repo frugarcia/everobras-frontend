@@ -1,6 +1,6 @@
 # Everobras Frontend
 
-SPA para gestionar **albaranes** de obras y sus maestros. Backend en `../everobras-backend` (ver su CLAUDE.md: modelo de datos, endpoints, auth). UI y rutas en **español**.
+SPA para gestionar **albaranes**, partes internos, proformas, operarios y clientes de obras. Backend en `../everobras-backend` (ver su CLAUDE.md: modelo de datos, endpoints, auth). UI y rutas en **español**.
 
 ## Stack
 - React 19 + Vite 7 + TypeScript · Tailwind v4 (tokens en `src/index.css` `@theme`, tema claro)
@@ -29,17 +29,33 @@ src/components/
   Table.tsx + PaginationTable  # tabla de finanfor: cabecera degradado main-blue, vacío, overlay de carga (meta.isLoading), paginación numerada; meta.headerClassName/rowClassName por columna (tipado en src/types/react-table.d.ts)
   ConfirmDialog.tsx            # diálogo global; lanzar con useModalStore().handleLaunchModal({title, text, description, subText, type:"delete", promise})
   Modal, ButtonBordered, ButtonTable, LinkTable, GoBackTitle, TitleSegment, ItemCard, Loader, RenderWhenLoad, AuthShell (login/recuperar/reset)
+  AppTabs.tsx                  # pestañas de una ficha, con la activa en la URL (?pestana=)
+  SimpleTable, SectionTitle, Notice, FieldInput, CheckField, FilterSelect, CatalogFields, YearPicker, FileLink, WorkRecords
+  documents/                   # documentación de operarios y clientes (versiones, no aplicable, entregas, ZIP, avisos)
+  commercial/                  # condiciones y tarifas; las usan cliente, obra y la tarifa general
 src/store/useModalStore.ts     # zustand, estado del ConfirmDialog
 src/lib/errors.ts              # getErrorMessage(err, fallback) → `{error}` de la API
+src/lib/amounts.ts             # importes, horas y números: ver «Números»
+src/lib/{workers,customers,projects,documents}.ts  # tipos y etiquetas compartidos de cada entidad
+src/hooks/use{Worker,Customer,Document}Queries.ts  # consultas de las fichas; useSaveMutation, useConfirmDelete, useDownloadZip
 src/lib/form.ts                # fieldErrorProps(field) → {isInvalid, errorMessage} para AppInput/AppSelect con TanStack Form
 src/pages/
   Dashboard.tsx, LoginPage, ForgotPasswordPage, ResetPasswordPage (?token=)
+  internal-parts/, purchase-notes/, proformas/
   delivery-notes/ DeliveryNotesListPage, DeliveryNoteDetailPage, DeliveryNoteFormPage
   maintenance/<X>Page/ index.tsx (+ validations.ts con zod)
 ```
 
 ## Rutas
-`/`, `/albaranes`, `/albaranes/nuevo`, `/albaranes/:id`, `/albaranes/:id/editar`, `/mantenimiento/{clientes,obras,materiales,servicios,vehiculos,operarios,usuarios}`, `/mantenimiento/vehiculos/:id` (ficha de mantenimiento de la máquina o vehículo: `VehiclesPage/VehicleMaintenancePage.tsx`; tipos y `vehicleLabel` en `src/lib/vehicles.ts`, la matrícula puede ser null), `/login`, `/forgot-password`, `/reset-password`.
+`/`, `/albaranes`, `/albaranes/nuevo`, `/albaranes/:id`, `/albaranes/:id/editar`, `/partes-internos`, `/proformas`, `/mantenimiento/{clientes,obras,materiales,servicios,vehiculos}`, `/mantenimiento/{operarios,tarifas,usuarios,configuracion}` (solo administradores), fichas `/mantenimiento/{clientes,obras,operarios}/:id?pestana=`, `/mantenimiento/vehiculos/:id` (ficha de mantenimiento de la máquina o vehículo: `VehiclesPage/VehicleMaintenancePage.tsx`; tipos y `vehicleLabel` en `src/lib/vehicles.ts`, la matrícula puede ser null), `/login`, `/forgot-password`, `/reset-password`.
+
+## Roles
+`ADMIN` y `USER`. `useIsAdmin()` para ocultar partes de una página, `adminOnly` en `config/routes.ts` para el menú y `<AdminRoute>` en `App.tsx` para la ruta. Ocultar no protege: el permiso lo comprueba el backend.
+
+## Números
+- Campo de texto escrito a mano: `parseWrittenAmount` (punto de miles, coma decimal: "1.800" son mil ochocientos) y `writtenAmount` para rellenarlo.
+- `<input type="number">`: `parseAmount`.
+- Un coste desconocido no se enseña como 0 €: `laborCost` en `lib/workers.ts`.
 
 ## Patrón para una página de mantenimiento
 1. Añadir métodos en `api.ts` y hooks en `useQueries.ts`.
@@ -58,8 +74,8 @@ Para selects de entidades relacionadas se usa `useX({limit: 9999})`.
 - `AppSelect` trata `""` como sin valor (placeholder) y el alto se fuerza con `data-[size=default]:h-9` para igualar a los inputs.
 - **Select de Base UI**: pasar `items` (`[{value,label}]`) al `<Select>` para que `SelectValue` muestre la etiqueta y no el id; usar `value={x || null}` para que salga el placeholder; `onValueChange` recibe `(value | null, details)`. `SelectTrigger` es `w-fit` por defecto → `className="w-full"` en formularios.
 - Base UI no tiene `asChild`: se usa la prop `render`.
-- `limit: 9999` en selects, pero **el backend clampa a 100** → con >100 registros los desplegables se quedan cortos.
-- Tipos definidos ad-hoc en cada página (no hay `types/` compartido); muchos `any`-ish inline en `.map((x: {id; name}) => ...)`.
+- La lib de TS es anterior a ES2021: no hay `replaceAll`.
+- En las páginas antiguas los tipos son ad-hoc (las nuevas los tienen en `src/lib/<entidad>.ts`); muchos `any`-ish inline en `.map((x: {id; name}) => ...)`.
 - Dashboard descarga todos los albaranes para contar firmados/pendientes.
-- No hay roles; único `canDelete` es en Usuarios (no borrarse a sí mismo).
+- Un usuario no puede borrarse ni cambiarse el rol a sí mismo.
 - No hay tests.

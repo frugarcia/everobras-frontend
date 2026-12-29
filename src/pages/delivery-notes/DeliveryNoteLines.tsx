@@ -1,12 +1,14 @@
 import {IconList, IconPlus, IconTrash} from "@tabler/icons-react";
 import ButtonBordered from "@/components/ButtonBordered";
 import ButtonTable from "@/components/ButtonTable";
+import {Button} from "@/components/ui/app-button";
 import {AppCombobox} from "@/components/ui/app-combobox";
 import {AppInput} from "@/components/ui/app-input";
 import {MaterialForm} from "@/pages/maintenance/MaterialsPage";
 import {ServiceForm} from "@/pages/maintenance/ServicesPage";
 import type {TOption} from "@/components/ui/app-select";
 import {formatQuantity, formatUnitPrice} from "@/lib/amounts";
+import {RATE_LEVEL_LABEL, type RateSuggestion} from "@/lib/customers";
 import {
   EMPTY_NOTE_LINE,
   UNIT_TYPE_OPTIONS,
@@ -34,6 +36,7 @@ export default function DeliveryNoteLines({
   serviceOptions,
   onChange,
   readOnly = false,
+  suggestions,
 }: {
   title?: string;
   lines: NoteLine[];
@@ -41,6 +44,8 @@ export default function DeliveryNoteLines({
   serviceOptions: TOption[];
   onChange: (lines: NoteLine[]) => void;
   readOnly?: boolean;
+  /** Precio de tarifa de cada línea, en el mismo orden. Solo se aplica si se pulsa. */
+  suggestions?: RateSuggestion[];
 }) {
   const updateLine = (
     index: number,
@@ -65,6 +70,7 @@ export default function DeliveryNoteLines({
       </div>
       {lines.map((line, i) => {
         const amount = Number(line.quantity) * Number(line.price);
+        const suggestion = suggestions?.[i];
         if (readOnly) {
           return (
             <div
@@ -169,6 +175,21 @@ export default function DeliveryNoteLines({
                 onClick={() => onChange(lines.filter((_, index) => index !== i))}
               />
             </div>
+            {suggestion && suggestion.price !== Number(line.price) ? (
+              <div className="flex flex-wrap items-center gap-2 text-sm sm:col-span-full">
+                <span>
+                  Tarifa: <strong>{formatUnitPrice(suggestion.price)}</strong> (
+                  {RATE_LEVEL_LABEL[suggestion.level]})
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onPress={() => updateLine(i, "price", suggestion.price)}
+                >
+                  Aplicar
+                </Button>
+              </div>
+            ) : null}
           </div>
         );
       })}

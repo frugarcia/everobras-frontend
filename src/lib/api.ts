@@ -1,5 +1,5 @@
 import axios from "axios";
-import type {CommercialTerms, CustomerContactInput, CustomerInput} from "@/lib/customers";
+import type {CommercialTerms, CustomerContactInput, CustomerInput, RateOwner} from "@/lib/customers";
 import type {VehicleInput} from "@/lib/vehicles";
 
 export type ListParams = {page?: number; limit?: number; search?: string; [filter: string]: unknown};
@@ -168,6 +168,15 @@ export const termsApi = {
   get: (path: string) => api.get(`${path}/terms`).then((r) => r.data),
   save: (path: string, data: CommercialTerms) =>
     api.put(`${path}/terms`, data).then((r) => r.data),
+};
+
+export const ratesApi = {
+  getAll: (params: RateOwner) => api.get("/rates", {params}).then((r) => r.data),
+  create: (data: unknown) => api.post("/rates", data).then((r) => r.data),
+  update: (id: string, data: unknown) => api.put(`/rates/${id}`, data).then((r) => r.data),
+  changePrice: (id: string, data: {price: number; validFrom: string}) =>
+    api.post(`/rates/${id}/price`, data).then((r) => r.data),
+  suggest: (data: unknown) => api.post("/rates/suggest", data).then((r) => r.data),
 };
 
 // Projects

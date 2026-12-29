@@ -97,3 +97,42 @@ export interface BillingCheck {
   requiresOrderNumber: boolean;
   requiresApproval: boolean;
 }
+
+/** Dueño de unas condiciones o tarifas: un cliente, una obra o nadie (tarifa general). */
+export type RateOwner = {customerId?: string; projectId?: string};
+
+export interface Rate {
+  id: string;
+  material: {id: string; name: string} | null;
+  service: {id: string; name: string} | null;
+  unitType: string;
+  description: string | null;
+  price: number;
+  validFrom: string;
+  validTo: string | null;
+  active: boolean;
+  notes: string | null;
+  createdBy: {name: string} | null;
+}
+
+export type RateLevel = "OBRA" | "CLIENTE" | "GENERAL";
+
+export type RateSuggestion = {level: RateLevel; price: number} | null;
+
+export const RATE_LEVEL_LABEL: Record<RateLevel, string> = {
+  OBRA: "precio de la obra",
+  CLIENTE: "tarifa del cliente",
+  GENERAL: "tarifa general",
+};
+
+export const rateConcept = (rate: Pick<Rate, "service" | "material">) =>
+  [rate.service?.name, rate.material?.name].filter(Boolean).join(" · ");
+
+export type RateStatus = "VIGENTE" | "FUTURA" | "CERRADA" | "INACTIVA";
+
+/** `today`: `YYYY-MM-DD`. El último día de validez todavía se aplica. */
+export function rateStatus(rate: Rate, today: string): RateStatus {
+  if (!rate.active) return "INACTIVA";
+  if (rate.validFrom.slice(0, 10) > today) return "FUTURA";
+  return rate.validTo && rate.validTo.slice(0, 10) < today ? "CERRADA" : "VIGENTE";
+}

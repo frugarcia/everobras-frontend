@@ -31,6 +31,7 @@ import MaterialsPage from "@/pages/maintenance/MaterialsPage";
 import ServicesPage from "@/pages/maintenance/ServicesPage";
 import VehiclesPage from "@/pages/maintenance/VehiclesPage";
 import VehicleMaintenancePage from "@/pages/maintenance/VehiclesPage/VehicleMaintenancePage";
+import RatesPage from "@/pages/maintenance/RatesPage";
 import WorkersPage from "@/pages/maintenance/WorkersPage";
 import UsersPage from "@/pages/maintenance/UsersPage";
 import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
@@ -219,6 +220,10 @@ export default function App() {
                   element={<WorkersPage />}
                 />
                 <Route element={<AdminRoute />}>
+                  <Route
+                    path="/mantenimiento/tarifas"
+                    element={<RatesPage />}
+                  />
                   <Route
                     path="/mantenimiento/usuarios"
                     element={<UsersPage />}

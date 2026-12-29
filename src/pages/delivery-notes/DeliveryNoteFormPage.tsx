@@ -36,6 +36,7 @@ import {
   useCreateDeliveryNote,
   useUpdateDeliveryNote,
 } from "@/hooks/useQueries";
+import {useRateSuggestions} from "@/hooks/useCustomerQueries";
 import {getErrorMessage} from "@/lib/errors";
 import DeliveryNoteLines from "./DeliveryNoteLines";
 import {
@@ -108,6 +109,11 @@ export default function DeliveryNoteFormPage() {
   const {data: vehiclesResult} = useVehicles({limit: 9999});
   const {data: suppliersResult} = useSuppliers({limit: 9999});
   const {data: existingNote} = useDeliveryNote(id ?? "");
+  const {data: suggestions} = useRateSuggestions(
+    projectId,
+    date || null,
+    lines.map(({materialId, serviceId, unitType}) => ({materialId, serviceId, unitType})),
+  );
 
   const projectOptions = (projectsResult?.data ?? []).map(
     (p: {id: string; name: string; customer?: {name: string}}) => ({
@@ -552,6 +558,7 @@ export default function DeliveryNoteFormPage() {
                 lines={lines}
                 materialOptions={materialOptions}
                 serviceOptions={serviceOptions}
+                suggestions={suggestions}
                 onChange={setLines}
               />
                 </Tabs.Panel>

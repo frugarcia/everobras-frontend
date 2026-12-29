@@ -2,6 +2,7 @@ import {
   IconBuilding,
   IconBuildingStore,
   IconClipboardList,
+  IconCurrencyEuro,
   IconFileInvoice,
   IconFileText,
   IconReceipt,
@@ -70,6 +71,13 @@ export const ROUTES: TNavRoute[] = [
     label: "Servicios",
     icon: IconTool,
     group: "maintenance",
+  },
+  {
+    path: "/mantenimiento/tarifas",
+    label: "Tarifas",
+    icon: IconCurrencyEuro,
+    group: "maintenance",
+    adminOnly: true,
   },
   {
     path: "/mantenimiento/vehiculos",

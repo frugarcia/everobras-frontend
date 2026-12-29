@@ -4,6 +4,7 @@ import {IconBuilding, IconEdit, IconPlayerPause, IconPlayerPlay} from "@tabler/i
 import {toast} from "sonner";
 import AppTabs, {type AppTab} from "@/components/AppTabs";
 import ButtonBordered from "@/components/ButtonBordered";
+import RatesPanel from "@/components/commercial/RatesPanel";
 import TermsPanel from "@/components/commercial/TermsPanel";
 import GoBackTitle from "@/components/GoBackTitle";
 import Modal, {ModalContent} from "@/components/Modal";
@@ -19,7 +20,7 @@ import CustomerContactsTab from "./CustomerContactsTab";
 import CustomerDataTab from "./CustomerDataTab";
 import CustomerForm from "./CustomerForm";
 
-/** Las condiciones son solo para administradores. */
+/** Las condiciones y las tarifas son solo para administradores. */
 const adminTabs = (customer: CustomerDetail): AppTab[] => [
   {
     value: "condiciones",
@@ -28,6 +29,17 @@ const adminTabs = (customer: CustomerDetail): AppTab[] => [
       <TermsPanel
         path={`/customers/${customer.id}`}
         description="Se copian a cada obra nueva. Los cambios no afectan a las obras que ya existen."
+      />
+    ),
+  },
+  {
+    value: "tarifas",
+    label: "Tarifas",
+    content: (
+      <RatesPanel
+        owner={{customerId: customer.id}}
+        title="Tarifas del cliente"
+        description="Tienen prioridad sobre la tarifa general, salvo que la obra tenga su propio precio."
       />
     ),
   },

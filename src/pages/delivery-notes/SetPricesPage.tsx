@@ -12,6 +12,9 @@ import {
   useProjects,
   useSetProjectPrices,
 } from "@/hooks/useQueries";
+import {useRateSuggestions} from "@/hooks/useCustomerQueries";
+import {formatUnitPrice} from "@/lib/amounts";
+import {RATE_LEVEL_LABEL} from "@/lib/customers";
 import {getErrorMessage} from "@/lib/errors";
 import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
 
@@ -90,6 +93,23 @@ export default function SetPricesPage() {
     );
   }, [notes]);
 
+  const {data: suggestions = []} = useRateSuggestions(
+    projectId,
+    null,
+    groups.map(({materialId, serviceId, unitType}) => ({materialId, serviceId, unitType})),
+  );
+
+  /** Rellena los que están vacíos; no se guarda hasta pulsar «Guardar precios». */
+  const fillSuggested = () =>
+    setPrices((current) => {
+      const next = {...current};
+      groups.forEach((group, index) => {
+        const suggestion = suggestions[index];
+        if (suggestion && !next[group.key]) next[group.key] = String(suggestion.price);
+      });
+      return next;
+    });
+
   const changeProject = (next: string) => {
     setProjectId(next);
     setPrices({});
@@ -163,10 +183,19 @@ export default function SetPricesPage() {
               </p>
             ) : (
               <div className="flex flex-col gap-3">
-                {groups.map((group) => (
+                {suggestions.some(Boolean) ? (
+                  <ButtonBordered
+                    label="Usar los precios de tarifa"
+                    color="blue-600"
+                    className="w-fit"
+                    startContent={<IconCurrencyEuro />}
+                    onPress={fillSuggested}
+                  />
+                ) : null}
+                {groups.map((group, index) => (
                   <div
                     key={group.key}
-                    className="grid items-end gap-3 rounded-lg bg-muted p-3 sm:grid-cols-[1fr_1fr_8rem_10rem_9rem]"
+                    className="grid items-end gap-3 rounded-lg bg-muted p-3 sm:grid-cols-[1fr_1fr_8rem_7rem_13rem]"
                   >
                     <div className="flex flex-col gap-1">
                       <span className="text-sm font-medium">Material</span>
@@ -186,6 +215,11 @@ export default function SetPricesPage() {
                     </div>
                     <AppInput
                       label="Precio (€)"
+                      description={
+                        suggestions[index]
+                          ? `Tarifa: ${formatUnitPrice(suggestions[index].price)} (${RATE_LEVEL_LABEL[suggestions[index].level]})`
+                          : undefined
+                      }
                       type="number"
                       min="0"
                       step="0.001"

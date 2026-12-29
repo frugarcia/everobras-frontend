@@ -1,11 +1,14 @@
 import {useQuery} from "@tanstack/react-query";
 import {useSaveMutation} from "@/hooks/useSaveMutation";
-import {customersApi, projectsApi, termsApi} from "@/lib/api";
+import {customersApi, projectsApi, ratesApi, termsApi} from "@/lib/api";
 import type {
   BillingCheck,
   CommercialTerms,
   CustomerContactInput,
   CustomerDetail,
+  Rate,
+  RateOwner,
+  RateSuggestion,
 } from "@/lib/customers";
 
 export function useCustomerDetail(id: string) {
@@ -51,6 +54,48 @@ export function useSaveTerms(path: string) {
     "terms",
     "billing-check",
   );
+}
+
+// ─── Tarifas ───────────────────────────────────────────────
+export function useRates(owner: RateOwner) {
+  return useQuery<Rate[]>({
+    queryKey: ["rates", owner],
+    queryFn: () => ratesApi.getAll(owner),
+  });
+}
+
+export function useCreateRate() {
+  return useSaveMutation((data: unknown) => ratesApi.create(data), "rates");
+}
+
+export function useUpdateRate() {
+  return useSaveMutation(
+    ({id, data}: {id: string; data: unknown}) => ratesApi.update(id, data),
+    "rates",
+  );
+}
+
+export function useChangeRatePrice() {
+  return useSaveMutation(
+    ({id, ...data}: {id: string; price: number; validFrom: string}) =>
+      ratesApi.changePrice(id, data),
+    "rates",
+  );
+}
+
+export interface RateItem {
+  materialId: string | null;
+  serviceId: string | null;
+  unitType: string;
+}
+
+/** Precios sugeridos para una obra, en el mismo orden que `items`. */
+export function useRateSuggestions(projectId: string, date: string | null, items: RateItem[]) {
+  return useQuery<RateSuggestion[]>({
+    queryKey: ["rates", "suggest", projectId, date, items],
+    queryFn: () => ratesApi.suggest({projectId, date, items}),
+    enabled: Boolean(projectId) && items.length > 0,
+  });
 }
 
 // ─── Obras ─────────────────────────────────────────────────

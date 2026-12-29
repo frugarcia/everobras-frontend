@@ -3,6 +3,7 @@ import {useParams} from "react-router-dom";
 import {IconEdit, IconHelmet} from "@tabler/icons-react";
 import AppTabs, {type AppTab} from "@/components/AppTabs";
 import ButtonBordered from "@/components/ButtonBordered";
+import RatesPanel from "@/components/commercial/RatesPanel";
 import TermsPanel from "@/components/commercial/TermsPanel";
 import GoBackTitle from "@/components/GoBackTitle";
 import Modal, {ModalContent} from "@/components/Modal";
@@ -23,6 +24,17 @@ const adminTabs = (project: ProjectDetail): AppTab[] => [
         path={`/projects/${project.id}`}
         fallbackPath={`/customers/${project.customerId}`}
         description="Las de esta obra. Se copian del cliente al crearla y se pueden cambiar aquí."
+      />
+    ),
+  },
+  {
+    value: "tarifas",
+    label: "Tarifas",
+    content: (
+      <RatesPanel
+        owner={{projectId: project.id}}
+        title="Precios de la obra"
+        description="Tienen prioridad sobre la tarifa del cliente y la general."
       />
     ),
   },

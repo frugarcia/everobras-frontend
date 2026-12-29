@@ -23,8 +23,10 @@ import ProformasListPage from "@/pages/proformas/ProformasListPage";
 import ProformaDetailPage from "@/pages/proformas/ProformaDetailPage";
 import ProformaFormPage from "@/pages/proformas/ProformaFormPage";
 import CustomersPage from "@/pages/maintenance/CustomersPage";
+import CustomerDetailPage from "@/pages/maintenance/CustomersPage/CustomerDetailPage";
 import SuppliersPage from "@/pages/maintenance/SuppliersPage";
 import ProjectsPage from "@/pages/maintenance/ProjectsPage";
+import ProjectDetailPage from "@/pages/maintenance/ProjectsPage/ProjectDetailPage";
 import MaterialsPage from "@/pages/maintenance/MaterialsPage";
 import ServicesPage from "@/pages/maintenance/ServicesPage";
 import VehiclesPage from "@/pages/maintenance/VehiclesPage";
@@ -181,12 +183,20 @@ export default function App() {
                   element={<CustomersPage />}
                 />
                 <Route
+                  path="/mantenimiento/clientes/:id"
+                  element={<CustomerDetailPage />}
+                />
+                <Route
                   path="/mantenimiento/proveedores"
                   element={<SuppliersPage />}
                 />
                 <Route
                   path="/mantenimiento/obras"
                   element={<ProjectsPage />}
+                />
+                <Route
+                  path="/mantenimiento/obras/:id"
+                  element={<ProjectDetailPage />}
                 />
                 <Route
                   path="/mantenimiento/materiales"

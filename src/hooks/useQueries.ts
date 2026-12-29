@@ -20,6 +20,7 @@ import {
   proformasApi,
   usersApi,
 } from "@/lib/api";
+import type {CustomerInput} from "@/lib/customers";
 import type {VehicleInput} from "@/lib/vehicles";
 
 // ─── Pagination types ──────────────────────────────────────
@@ -27,6 +28,11 @@ export interface PaginationParams {
   page?: number;
   limit?: number;
   search?: string;
+}
+
+export interface CustomerFilters extends PaginationParams {
+  active?: string;
+  type?: string;
 }
 
 export interface PaginatedResponse<T> {
@@ -38,7 +44,7 @@ export interface PaginatedResponse<T> {
 
 // ─── Query Keys ────────────────────────────────────────────
 export const queryKeys = {
-  customers: (params?: PaginationParams) => ["customers", params] as const,
+  customers: (params?: CustomerFilters) => ["customers", params] as const,
   customer: (id: string) => ["customers", id] as const,
   projects: (params?: PaginationParams) => ["projects", params] as const,
   project: (id: string) => ["projects", id] as const,
@@ -67,11 +73,18 @@ export const queryKeys = {
 };
 
 // ─── Customers ─────────────────────────────────────────────
-export function useCustomers(params?: PaginationParams) {
+/** La ficha de cliente lista sus obras, y la de la obra muestra datos del cliente. */
+function invalidateCustomersAndProjects(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({queryKey: ["customers"]});
+  qc.invalidateQueries({queryKey: ["projects"]});
+  qc.invalidateQueries({queryKey: ["billing-check"]});
+}
+
+export function useCustomers(params?: CustomerFilters) {
   return useQuery({
     queryKey: queryKeys.customers(params),
     placeholderData: keepPreviousData,
-    queryFn: () => customersApi.getAll(params),
+    queryFn: () => customersApi.getAll({...params}),
   });
 }
 
@@ -82,17 +95,17 @@ export function useCustomer(id: string) {
 export function useCreateCustomer() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { name: string; cif: string }) => customersApi.create(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
+    mutationFn: (data: Partial<CustomerInput>) => customersApi.create(data),
+    onSuccess: () => invalidateCustomersAndProjects(qc),
   });
 }
 
 export function useUpdateCustomer() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, data }: { id: string; data: Partial<{ name: string; cif: string }> }) =>
+    mutationFn: ({ id, data }: { id: string; data: Partial<CustomerInput> & {active?: boolean} }) =>
       customersApi.update(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
+    onSuccess: () => invalidateCustomersAndProjects(qc),
   });
 }
 
@@ -100,7 +113,7 @@ export function useDeleteCustomer() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => customersApi.delete(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["customers"] }),
+    onSuccess: () => invalidateCustomersAndProjects(qc),
   });
 }
 
@@ -121,7 +134,7 @@ export function useCreateProject() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: { name: string; customerId: string }) => projectsApi.create(data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["projects"] }),
+    onSuccess: () => invalidateCustomersAndProjects(qc),
   });
 }
 
@@ -130,7 +143,7 @@ export function useUpdateProject() {
   return useMutation({
     mutationFn: ({ id, data }: { id: string; data: Partial<{ name: string; customerId: string }> }) =>
       projectsApi.update(id, data),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["projects"] }),
+    onSuccess: () => invalidateCustomersAndProjects(qc),
   });
 }
 
@@ -138,7 +151,7 @@ export function useDeleteProject() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => projectsApi.delete(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["projects"] }),
+    onSuccess: () => invalidateCustomersAndProjects(qc),
   });
 }
 

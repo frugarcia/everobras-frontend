@@ -13,7 +13,7 @@ import {
   useSetProjectPrices,
 } from "@/hooks/useQueries";
 import {getErrorMessage} from "@/lib/errors";
-import {ProjectForm} from "@/pages/maintenance/ProjectsPage";
+import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
 
 interface SalesLine {
   materialId: string | null;

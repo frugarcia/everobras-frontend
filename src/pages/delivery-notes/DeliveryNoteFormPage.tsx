@@ -18,7 +18,7 @@ import Loader from "@/components/Loader";
 import {AppCombobox} from "@/components/ui/app-combobox";
 import {AppInput, AppTextarea} from "@/components/ui/app-input";
 import {AppSelect} from "@/components/ui/app-select";
-import {ProjectForm} from "@/pages/maintenance/ProjectsPage";
+import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
 import {WorkerForm} from "@/pages/maintenance/WorkersPage";
 import {VehicleForm} from "@/pages/maintenance/VehiclesPage";
 import {vehicleLabel} from "@/lib/vehicles";

@@ -1,5 +1,8 @@
 import axios from "axios";
+import type {CommercialTerms, CustomerContactInput, CustomerInput} from "@/lib/customers";
 import type {VehicleInput} from "@/lib/vehicles";
+
+export type ListParams = {page?: number; limit?: number; search?: string; [filter: string]: unknown};
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
@@ -146,14 +149,25 @@ export const authApi = {
 
 // Customers
 export const customersApi = {
-  getAll: (params?: {page?: number; limit?: number; search?: string}) =>
-    api.get("/customers", {params}).then((r) => r.data),
+  getAll: (params?: ListParams) => api.get("/customers", {params}).then((r) => r.data),
   getById: (id: string) => api.get(`/customers/${id}`).then((r) => r.data),
-  create: (data: {name: string; cif: string}) =>
-    api.post("/customers", data).then((r) => r.data),
-  update: (id: string, data: Partial<{name: string; cif: string}>) =>
+  create: (data: Partial<CustomerInput>) => api.post("/customers", data).then((r) => r.data),
+  update: (id: string, data: Partial<CustomerInput> & {active?: boolean}) =>
     api.put(`/customers/${id}`, data).then((r) => r.data),
   delete: (id: string) => api.delete(`/customers/${id}`).then((r) => r.data),
+  createContact: (id: string, data: CustomerContactInput) =>
+    api.post(`/customers/${id}/contacts`, data).then((r) => r.data),
+  updateContact: (id: string, contactId: string, data: CustomerContactInput) =>
+    api.put(`/customers/${id}/contacts/${contactId}`, data).then((r) => r.data),
+  deleteContact: (id: string, contactId: string) =>
+    api.delete(`/customers/${id}/contacts/${contactId}`).then((r) => r.data),
+};
+
+/** Condiciones de un cliente o de una obra, según `path`. */
+export const termsApi = {
+  get: (path: string) => api.get(`${path}/terms`).then((r) => r.data),
+  save: (path: string, data: CommercialTerms) =>
+    api.put(`${path}/terms`, data).then((r) => r.data),
 };
 
 // Projects
@@ -166,6 +180,10 @@ export const projectsApi = {
   update: (id: string, data: Partial<{name: string; customerId: string}>) =>
     api.put(`/projects/${id}`, data).then((r) => r.data),
   delete: (id: string) => api.delete(`/projects/${id}`).then((r) => r.data),
+  setContacts: (id: string, contactIds: string[]) =>
+    api.put(`/projects/${id}/contacts`, {contactIds}).then((r) => r.data),
+  getBillingCheck: (id: string) =>
+    api.get(`/projects/${id}/billing-check`).then((r) => r.data),
 };
 
 // Materials

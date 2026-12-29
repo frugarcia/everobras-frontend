@@ -18,7 +18,7 @@ import {
   useWorkers,
 } from "@/hooks/useQueries";
 import {getErrorMessage} from "@/lib/errors";
-import {ProjectForm} from "@/pages/maintenance/ProjectsPage";
+import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
 import {VehicleForm} from "@/pages/maintenance/VehiclesPage";
 import {vehicleLabel} from "@/lib/vehicles";
 import {WorkerForm} from "@/pages/maintenance/WorkersPage";

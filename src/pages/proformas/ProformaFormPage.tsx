@@ -18,7 +18,7 @@ import {
   useUpdateProforma,
 } from "@/hooks/useQueries";
 import {getErrorMessage} from "@/lib/errors";
-import {ProjectForm} from "@/pages/maintenance/ProjectsPage";
+import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
 import ProformaLines from "./ProformaLines";
 import {
   EMPTY_PROFORMA_LINE,

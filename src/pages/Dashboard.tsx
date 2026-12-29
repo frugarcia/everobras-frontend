@@ -15,6 +15,7 @@ import {
 import RenderWhenLoad from "@/components/RenderWhenLoad";
 import TitleSegment from "@/components/TitleSegment";
 import {Card, CardContent} from "@/components/ui/card";
+import {useIsAdmin} from "@/hooks/useAuth";
 import {cn} from "@/lib/utils";
 import {
   useCustomers,
@@ -67,11 +68,12 @@ function StatCard({
 }
 
 export default function Dashboard() {
+  const isAdmin = useIsAdmin();
   const {data: customersResult} = useCustomers({limit: 1});
   const {data: materialsResult} = useMaterials({limit: 1});
   const {data: servicesResult} = useServices({limit: 1});
   const {data: vehiclesResult} = useVehicles({limit: 1});
-  const {data: workersResult} = useWorkers({limit: 1});
+  const {data: workersResult} = useWorkers({limit: 1, active: "true"}, isAdmin);
   const {data: deliveryNotes = [], isLoading, error} = useDeliveryNotes();
   const {
     data: internalParts = [],
@@ -200,12 +202,14 @@ export default function Dashboard() {
                 icon={IconTruck}
                 to="/mantenimiento/vehiculos"
               />
-              <StatCard
-                title="Operarios"
-                value={workersResult?.total ?? 0}
-                icon={IconUsers}
-                to="/mantenimiento/operarios"
-              />
+              {isAdmin ? (
+                <StatCard
+                  title="Operarios activos"
+                  value={workersResult?.total ?? 0}
+                  icon={IconUsers}
+                  to="/mantenimiento/operarios"
+                />
+              ) : null}
             </div>
           </section>
         </div>

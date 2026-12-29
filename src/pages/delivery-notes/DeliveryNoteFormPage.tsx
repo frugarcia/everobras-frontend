@@ -19,7 +19,7 @@ import {AppCombobox} from "@/components/ui/app-combobox";
 import {AppInput, AppTextarea} from "@/components/ui/app-input";
 import {AppSelect} from "@/components/ui/app-select";
 import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
-import {WorkerForm} from "@/pages/maintenance/WorkersPage";
+import WorkerForm from "@/pages/maintenance/WorkersPage/WorkerForm";
 import {VehicleForm} from "@/pages/maintenance/VehiclesPage";
 import {vehicleLabel} from "@/lib/vehicles";
 import {SupplierForm} from "@/pages/maintenance/SuppliersPage";
@@ -36,8 +36,10 @@ import {
   useCreateDeliveryNote,
   useUpdateDeliveryNote,
 } from "@/hooks/useQueries";
+import {useIsAdmin} from "@/hooks/useAuth";
 import {useRateSuggestions} from "@/hooks/useCustomerQueries";
 import {getErrorMessage} from "@/lib/errors";
+import {workerOptions} from "@/lib/workers";
 import DeliveryNoteLines from "./DeliveryNoteLines";
 import {
   EMPTY_NOTE_LINE,
@@ -109,6 +111,7 @@ export default function DeliveryNoteFormPage() {
   const {data: vehiclesResult} = useVehicles({limit: 9999});
   const {data: suppliersResult} = useSuppliers({limit: 9999});
   const {data: existingNote} = useDeliveryNote(id ?? "");
+  const isAdmin = useIsAdmin();
   const {data: suggestions} = useRateSuggestions(
     projectId,
     date || null,
@@ -119,12 +122,6 @@ export default function DeliveryNoteFormPage() {
     (p: {id: string; name: string; customer?: {name: string}}) => ({
       value: p.id,
       label: `${p.name} (${p.customer?.name})`,
-    }),
-  );
-  const workerOptions = (workersResult?.data ?? []).map(
-    (w: {id: string; firstName: string; lastName: string}) => ({
-      value: w.id,
-      label: `${w.firstName} ${w.lastName}`,
     }),
   );
   const vehicleOptions = [
@@ -466,17 +463,22 @@ export default function DeliveryNoteFormPage() {
                     label="Operario"
                     isRequired
                     placeholder="Seleccionar operario"
-                    options={workerOptions}
+                    options={workerOptions(workersResult?.data ?? [], workerId)}
                     value={workerId}
                     onChange={setWorkerId}
                     createLabel="Añadir nuevo operario"
-                    renderCreateForm={(close) => (
-                      <WorkerForm
-                        item={null}
-                        onClose={close}
-                        onCreated={setWorkerId}
-                      />
-                    )}
+                    createSize="2xl"
+                    renderCreateForm={
+                      isAdmin
+                        ? (close) => (
+                            <WorkerForm
+                              item={null}
+                              onClose={close}
+                              onCreated={setWorkerId}
+                            />
+                          )
+                        : undefined
+                    }
                   />
                 )}
                 <AppSelect

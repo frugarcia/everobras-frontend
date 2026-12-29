@@ -1,6 +1,7 @@
 import axios from "axios";
 import type {CommercialTerms, CustomerContactInput, CustomerInput, RateOwner} from "@/lib/customers";
 import type {VehicleInput} from "@/lib/vehicles";
+import type {CatalogKind, WorkerInput} from "@/lib/workers";
 
 export type ListParams = {page?: number; limit?: number; search?: string; [filter: string]: unknown};
 
@@ -251,25 +252,24 @@ export const vehicleMaintenancesApi = {
 
 // Workers
 export const workersApi = {
-  getAll: (params?: {page?: number; limit?: number; search?: string}) =>
-    api.get("/workers", {params}).then((r) => r.data),
+  getAll: (params?: ListParams) => api.get("/workers", {params}).then((r) => r.data),
   getById: (id: string) => api.get(`/workers/${id}`).then((r) => r.data),
-  create: (data: {
-    firstName: string;
-    lastName: string;
-    dni: string;
-    email: string;
-  }) => api.post("/workers", data).then((r) => r.data),
-  update: (
-    id: string,
-    data: Partial<{
-      firstName: string;
-      lastName: string;
-      dni: string;
-      email: string;
-    }>,
-  ) => api.put(`/workers/${id}`, data).then((r) => r.data),
+  create: (data: WorkerInput) => api.post("/workers", data).then((r) => r.data),
+  update: (id: string, data: Partial<WorkerInput>) =>
+    api.put(`/workers/${id}`, data).then((r) => r.data),
+  setStatus: (id: string, data: {active: boolean; date: string}) =>
+    api.post(`/workers/${id}/status`, data).then((r) => r.data),
   delete: (id: string) => api.delete(`/workers/${id}`).then((r) => r.data),
+};
+
+// Listas ampliables (funciones, categorías, tipos de contrato)
+export const catalogApi = {
+  getAll: (kind: CatalogKind) => api.get("/catalog", {params: {kind}}).then((r) => r.data),
+  create: (data: {kind: CatalogKind; name: string}) =>
+    api.post("/catalog", data).then((r) => r.data),
+  update: (id: string, name: string) =>
+    api.put(`/catalog/${id}`, {name}).then((r) => r.data),
+  delete: (id: string) => api.delete(`/catalog/${id}`).then((r) => r.data),
 };
 
 // Suppliers

@@ -1,141 +1,74 @@
 import {useState} from "react";
 import {type ColumnDef} from "@tanstack/react-table";
-import {useForm} from "@tanstack/react-form";
-import {IconUsers} from "@tabler/icons-react";
-import {toast} from "sonner";
+import {IconId} from "@tabler/icons-react";
 import CrudPage from "@/components/CrudPage";
-import FormModal from "@/components/FormModal";
-import {AppInput} from "@/components/ui/app-input";
-import {
-  useWorkers,
-  useCreateWorker,
-  useUpdateWorker,
-  useDeleteWorker,
-} from "@/hooks/useQueries";
-import {getErrorMessage} from "@/lib/errors";
-import {fieldErrorProps} from "@/lib/form";
-import {workerSchema} from "./validations";
+import FilterSelect from "@/components/FilterSelect";
+import LinkTable from "@/components/LinkTable";
+import {Badge} from "@/components/ui/badge";
+import {useDeleteWorker, useWorkers} from "@/hooks/useQueries";
+import {useCatalog} from "@/hooks/useWorkerQueries";
+import {workerName, type CatalogOption, type Worker} from "@/lib/workers";
+import WorkerForm from "./WorkerForm";
 
-interface Worker {
-  id: string;
-  firstName: string;
-  lastName: string;
-  dni: string;
-  email: string;
-}
-
-const columns: ColumnDef<Worker, unknown>[] = [
-  {accessorKey: "firstName", header: "Nombre"},
-  {accessorKey: "lastName", header: "Apellidos"},
-  {accessorKey: "dni", header: "DNI"},
-  {accessorKey: "email", header: "Email"},
+const STATUS_OPTIONS = [
+  {value: "true", label: "Activos"},
+  {value: "false", label: "Inactivos"},
 ];
 
-export function WorkerForm({
-  item,
-  onClose,
-  onCreated,
-}: {
-  item: Worker | null
-  onClose: () => void
-  onCreated?: (id: string) => void
-}) {
-  const createMutation = useCreateWorker();
-  const updateMutation = useUpdateWorker();
+const columns: ColumnDef<Worker, unknown>[] = [
+  {accessorKey: "code", header: "Código"},
+  {
+    id: "name",
+    header: "Nombre y apellidos",
+    cell: ({row}) => <span className="font-medium">{workerName(row.original)}</span>,
+  },
+  {accessorKey: "dni", header: "DNI/NIE"},
+  {id: "phone", header: "Teléfono", cell: ({row}) => row.original.phone || "—"},
+  {id: "category", header: "Categoría", cell: ({row}) => row.original.category?.name ?? "—"},
+  {
+    id: "functions",
+    header: "Funciones",
+    meta: {rowClassName: "min-w-48 whitespace-normal"},
+    cell: ({row}) => row.original.functions.map((option) => option.name).join(", ") || "—",
+  },
+  {
+    id: "active",
+    header: "Estado",
+    cell: ({row}) => (
+      <Badge variant={row.original.active ? "success" : "secondary"}>
+        {row.original.active ? "Activo" : "Inactivo"}
+      </Badge>
+    ),
+  },
+];
 
-  const form = useForm({
-    defaultValues: {
-      firstName: item?.firstName ?? "",
-      lastName: item?.lastName ?? "",
-      dni: item?.dni ?? "",
-      email: item?.email ?? "",
-    },
-    validators: {onSubmit: workerSchema},
-    onSubmit: async ({value}) => {
-      try {
-        if (item) {
-          await updateMutation.mutateAsync({id: item.id, data: value});
-        } else {
-          const created = await createMutation.mutateAsync(value);
-          onCreated?.(created.id);
-        }
-        toast.success(item ? "Cambios guardados" : "Registro creado correctamente");
-        onClose();
-      } catch (err) {
-        toast.error(getErrorMessage(err, "Error al guardar el registro"));
-      }
-    },
-  });
-
-  return (
-    <FormModal
-      title={item ? "Editar operario" : "Nuevo operario"}
-      icon={<IconUsers size={20} className="text-primary" />}
-      isPending={createMutation.isPending || updateMutation.isPending}
-      onCancel={onClose}
-      onSubmit={form.handleSubmit}
-    >
-        <form.Field name="firstName">
-          {(field) => (
-            <AppInput
-              label="Nombre"
-              isRequired
-              value={field.state.value}
-              onChange={(e) => field.handleChange(e.target.value)}
-              onBlur={field.handleBlur}
-              {...fieldErrorProps(field)}
-            />
-          )}
-        </form.Field>
-        <form.Field name="lastName">
-          {(field) => (
-            <AppInput
-              label="Apellidos"
-              isRequired
-              value={field.state.value}
-              onChange={(e) => field.handleChange(e.target.value)}
-              onBlur={field.handleBlur}
-              {...fieldErrorProps(field)}
-            />
-          )}
-        </form.Field>
-        <form.Field name="dni">
-          {(field) => (
-            <AppInput
-              label="DNI"
-              isRequired
-              value={field.state.value}
-              onChange={(e) => field.handleChange(e.target.value)}
-              onBlur={field.handleBlur}
-              {...fieldErrorProps(field)}
-            />
-          )}
-        </form.Field>
-        <form.Field name="email">
-          {(field) => (
-            <AppInput
-              label="Email" type="email"
-              isRequired
-              value={field.state.value}
-              onChange={(e) => field.handleChange(e.target.value)}
-              onBlur={field.handleBlur}
-              {...fieldErrorProps(field)}
-            />
-          )}
-        </form.Field>
-    </FormModal>
-  );
-}
+const toOptions = (options: CatalogOption[] | undefined) =>
+  (options ?? []).map((option) => ({value: option.id, label: option.name}));
 
 export default function WorkersPage() {
   const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
+  const [filters, setFilters] = useState({
+    search: "",
+    active: "true",
+    categoryId: "",
+    functionId: "",
+  });
+  const {data: categories} = useCatalog("WORKER_CATEGORY");
+  const {data: functions} = useCatalog("WORKER_FUNCTION");
   const {data: result, isLoading, error} = useWorkers({
     page,
     limit: 10,
-    search: search || undefined,
+    search: filters.search || undefined,
+    active: filters.active || undefined,
+    categoryId: filters.categoryId || undefined,
+    functionId: filters.functionId || undefined,
   });
   const deleteMutation = useDeleteWorker();
+
+  function changeFilters(patch: Partial<typeof filters>) {
+    setFilters((current) => ({...current, ...patch}));
+    setPage(1);
+  }
 
   return (
     <CrudPage<Worker>
@@ -151,14 +84,44 @@ export default function WorkersPage() {
       isLoading={isLoading}
       error={error}
       onPageChange={setPage}
-      onSearchChange={(s) => {
-        setSearch(s);
-        setPage(1);
-      }}
+      onSearchChange={(search) => changeFilters({search})}
       deleteMutation={deleteMutation}
       getId={(item) => item.id}
-      getLabel={(item) => `${item.firstName} ${item.lastName}`}
+      getLabel={(item) => `${workerName(item)} (${item.code})`}
+      modalSize="2xl"
       renderForm={(item, onClose) => <WorkerForm item={item} onClose={onClose} />}
+      filters={
+        <>
+          <FilterSelect
+            label="Estado"
+            allLabel="Todos"
+            options={STATUS_OPTIONS}
+            value={filters.active}
+            onChange={(active) => changeFilters({active})}
+          />
+          <FilterSelect
+            label="Categoría"
+            allLabel="Todas las categorías"
+            options={toOptions(categories)}
+            value={filters.categoryId}
+            onChange={(categoryId) => changeFilters({categoryId})}
+          />
+          <FilterSelect
+            label="Función"
+            allLabel="Todas las funciones"
+            options={toOptions(functions)}
+            value={filters.functionId}
+            onChange={(functionId) => changeFilters({functionId})}
+          />
+        </>
+      }
+      renderExtraActions={(item) => (
+        <LinkTable
+          to={`/mantenimiento/operarios/${item.id}`}
+          tooltip="Ver ficha"
+          icon={<IconId size={20} className="stroke-green-600" />}
+        />
+      )}
     />
   );
 }

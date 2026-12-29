@@ -32,7 +32,9 @@ import ServicesPage from "@/pages/maintenance/ServicesPage";
 import VehiclesPage from "@/pages/maintenance/VehiclesPage";
 import VehicleMaintenancePage from "@/pages/maintenance/VehiclesPage/VehicleMaintenancePage";
 import RatesPage from "@/pages/maintenance/RatesPage";
+import SettingsPage from "@/pages/maintenance/SettingsPage";
 import WorkersPage from "@/pages/maintenance/WorkersPage";
+import WorkerDetailPage from "@/pages/maintenance/WorkersPage/WorkerDetailPage";
 import UsersPage from "@/pages/maintenance/UsersPage";
 import ForgotPasswordPage from "@/pages/ForgotPasswordPage";
 import ResetPasswordPage from "@/pages/ResetPasswordPage";
@@ -215,11 +217,15 @@ export default function App() {
                   path="/mantenimiento/vehiculos/:id"
                   element={<VehicleMaintenancePage />}
                 />
-                <Route
-                  path="/mantenimiento/operarios"
-                  element={<WorkersPage />}
-                />
                 <Route element={<AdminRoute />}>
+                  <Route
+                    path="/mantenimiento/operarios"
+                    element={<WorkersPage />}
+                  />
+                  <Route
+                    path="/mantenimiento/operarios/:id"
+                    element={<WorkerDetailPage />}
+                  />
                   <Route
                     path="/mantenimiento/tarifas"
                     element={<RatesPage />}
@@ -227,6 +233,10 @@ export default function App() {
                   <Route
                     path="/mantenimiento/usuarios"
                     element={<UsersPage />}
+                  />
+                  <Route
+                    path="/mantenimiento/configuracion"
+                    element={<SettingsPage />}
                   />
                 </Route>
               </Route>

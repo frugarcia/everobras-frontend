@@ -17,11 +17,13 @@ import {
   useVehicles,
   useWorkers,
 } from "@/hooks/useQueries";
+import {useIsAdmin} from "@/hooks/useAuth";
 import {getErrorMessage} from "@/lib/errors";
+import {workerOptions} from "@/lib/workers";
 import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
 import {VehicleForm} from "@/pages/maintenance/VehiclesPage";
 import {vehicleLabel} from "@/lib/vehicles";
-import {WorkerForm} from "@/pages/maintenance/WorkersPage";
+import WorkerForm from "@/pages/maintenance/WorkersPage/WorkerForm";
 import {MachineLines, TruckLines} from "./InternalPartLines";
 import {
   EMPTY_MACHINE_LINE,
@@ -37,6 +39,7 @@ export default function InternalPartFormPage() {
   const {id} = useParams();
   const navigate = useNavigate();
   const isEdit = Boolean(id);
+  const isAdmin = useIsAdmin();
 
   const [type, setType] = useState<PartType | "">("");
   const [number, setNumber] = useState("");
@@ -66,12 +69,6 @@ export default function InternalPartFormPage() {
     (p: {id: string; name: string; customer?: {name: string}}) => ({
       value: p.id,
       label: `${p.name} (${p.customer?.name})`,
-    }),
-  );
-  const workerOptions = (workersResult?.data ?? []).map(
-    (w: {id: string; firstName: string; lastName: string}) => ({
-      value: w.id,
-      label: `${w.firstName} ${w.lastName}`,
     }),
   );
   const vehicleOptions = [
@@ -321,17 +318,22 @@ export default function InternalPartFormPage() {
                   label="Operario"
                   isRequired
                   placeholder="Seleccionar operario"
-                  options={workerOptions}
+                  options={workerOptions(workersResult?.data ?? [], workerId)}
                   value={workerId}
                   onChange={setWorkerId}
                   createLabel="Añadir nuevo operario"
-                  renderCreateForm={(close) => (
-                    <WorkerForm
-                      item={null}
-                      onClose={close}
-                      onCreated={setWorkerId}
-                    />
-                  )}
+                  createSize="2xl"
+                  renderCreateForm={
+                    isAdmin
+                      ? (close) => (
+                          <WorkerForm
+                            item={null}
+                            onClose={close}
+                            onCreated={setWorkerId}
+                          />
+                        )
+                      : undefined
+                  }
                 />
                 <AppCombobox
                   label="Vehículo"

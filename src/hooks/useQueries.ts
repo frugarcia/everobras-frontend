@@ -22,12 +22,19 @@ import {
 } from "@/lib/api";
 import type {CustomerInput} from "@/lib/customers";
 import type {VehicleInput} from "@/lib/vehicles";
+import type {WorkerInput} from "@/lib/workers";
 
 // ─── Pagination types ──────────────────────────────────────
 export interface PaginationParams {
   page?: number;
   limit?: number;
   search?: string;
+}
+
+export interface WorkerFilters extends PaginationParams {
+  active?: string;
+  categoryId?: string;
+  functionId?: string;
 }
 
 export interface CustomerFilters extends PaginationParams {
@@ -56,7 +63,7 @@ export const queryKeys = {
   vehicle: (id: string) => ["vehicles", id] as const,
   vehicleMaintenances: (vehicleId: string) =>
     ["vehicle-maintenances", vehicleId] as const,
-  workers: (params?: PaginationParams) => ["workers", params] as const,
+  workers: (params?: WorkerFilters) => ["workers", params] as const,
   worker: (id: string) => ["workers", id] as const,
   suppliers: (params?: PaginationParams) => ["suppliers", params] as const,
   supplier: (id: string) => ["suppliers", id] as const,
@@ -299,19 +306,19 @@ export function useDeleteVehicleMaintenance() {
 }
 
 // ─── Workers ───────────────────────────────────────────────
-export function useWorkers(params?: PaginationParams) {
+export function useWorkers(params?: WorkerFilters, enabled = true) {
   return useQuery({
     queryKey: queryKeys.workers(params),
     placeholderData: keepPreviousData,
-    queryFn: () => workersApi.getAll(params),
+    queryFn: () => workersApi.getAll({...params}),
+    enabled,
   });
 }
 
 export function useCreateWorker() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (data: { firstName: string; lastName: string; dni: string; email: string }) =>
-      workersApi.create(data),
+    mutationFn: (data: WorkerInput) => workersApi.create(data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["workers"] }),
   });
 }
@@ -324,7 +331,7 @@ export function useUpdateWorker() {
       data,
     }: {
       id: string;
-      data: Partial<{ firstName: string; lastName: string; dni: string; email: string }>;
+      data: Partial<WorkerInput>;
     }) => workersApi.update(id, data),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["workers"] }),
   });

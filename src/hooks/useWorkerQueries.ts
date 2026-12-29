@@ -27,6 +27,7 @@ export function useSetWorkerStatus() {
     ({id, ...data}: {id: string; active: boolean; date: string}) =>
       workersApi.setStatus(id, data),
     "workers",
+    "document-alerts",
     WORK,
   );
 }

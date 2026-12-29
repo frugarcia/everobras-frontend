@@ -1,5 +1,6 @@
 import axios from "axios";
 import type {CommercialTerms, CustomerContactInput, CustomerInput, RateOwner} from "@/lib/customers";
+import type {DocumentOwner, DocumentScope} from "@/lib/documents";
 import type {VehicleInput} from "@/lib/vehicles";
 import type {CatalogKind, WorkerInput} from "@/lib/workers";
 
@@ -292,6 +293,52 @@ export const catalogApi = {
   update: (id: string, name: string) =>
     api.put(`/catalog/${id}`, {name}).then((r) => r.data),
   delete: (id: string) => api.delete(`/catalog/${id}`).then((r) => r.data),
+};
+
+// Documentación de operarios y clientes
+function toFormData(fields: Record<string, string | null | undefined>, file: File) {
+  const body = new FormData();
+  for (const [key, value] of Object.entries(fields)) {
+    if (value) body.append(key, value);
+  }
+  body.append("file", file);
+  return body;
+}
+
+// Sin este header, axios enviaría JSON y el navegador no pondría el boundary.
+const multipart = {headers: {"Content-Type": null}};
+
+export const documentsApi = {
+  getTypes: (scope: DocumentScope) =>
+    api.get("/documents/types", {params: {scope}}).then((r) => r.data),
+  createType: (data: unknown) => api.post("/documents/types", data).then((r) => r.data),
+  updateType: (id: string, data: unknown) =>
+    api.put(`/documents/types/${id}`, data).then((r) => r.data),
+  deleteType: (id: string) => api.delete(`/documents/types/${id}`).then((r) => r.data),
+  getAll: (owner: DocumentOwner) =>
+    api.get("/documents", {params: owner}).then((r) => r.data),
+  getAlerts: () => api.get("/documents/alerts").then((r) => r.data),
+  create: (fields: Record<string, string | null | undefined>, file: File) =>
+    api.post("/documents", toFormData(fields, file), multipart).then((r) => r.data),
+  addVersion: (id: string, fields: Record<string, string | null | undefined>, file: File) =>
+    api
+      .post(`/documents/${id}/versions`, toFormData(fields, file), multipart)
+      .then((r) => r.data),
+  update: (id: string, data: unknown) => api.put(`/documents/${id}`, data).then((r) => r.data),
+  delete: (id: string) => api.delete(`/documents/${id}`).then((r) => r.data),
+  setNotApplicable: (data: DocumentOwner & {typeId: string; notApplicable: boolean}) =>
+    api.put("/documents/not-applicable", data).then((r) => r.data),
+  getFile: (versionId: string) =>
+    api
+      .get(`/documents/versions/${versionId}/file`, {responseType: "blob"})
+      .then((r) => r.data as Blob),
+  getDeliveries: (projectId: string) =>
+    api.get("/documents/deliveries", {params: {projectId}}).then((r) => r.data),
+  deliver: (data: unknown) => api.post("/documents/deliveries", data).then((r) => r.data),
+  deleteDelivery: (id: string) =>
+    api.delete(`/documents/deliveries/${id}`).then((r) => r.data),
+  zip: (data: unknown) =>
+    api.post("/documents/zip", data, {responseType: "blob"}).then((r) => r.data as Blob),
 };
 
 // Suppliers

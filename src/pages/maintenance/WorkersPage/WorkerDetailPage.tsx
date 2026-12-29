@@ -3,6 +3,7 @@ import {useParams} from "react-router-dom";
 import {IconEdit, IconUser, IconUserCheck, IconUserOff} from "@tabler/icons-react";
 import AppTabs from "@/components/AppTabs";
 import ButtonBordered from "@/components/ButtonBordered";
+import DocumentsPanel from "@/components/documents/DocumentsPanel";
 import GoBackTitle from "@/components/GoBackTitle";
 import Modal, {ModalContent} from "@/components/Modal";
 import RenderWhenLoad from "@/components/RenderWhenLoad";
@@ -61,6 +62,32 @@ export default function WorkerDetailPage() {
             <AppTabs
               tabs={[
                 {value: "datos", label: "Datos", content: <WorkerDataTab worker={worker} />},
+                {
+                  value: "cae",
+                  label: "Documentación CAE",
+                  content: (
+                    <DocumentsPanel
+                      owner={{workerId: worker.id}}
+                      ownerName={workerName(worker)}
+                      section="CAE"
+                      title="Documentación CAE"
+                      description="No subas informes médicos: solo el certificado de aptitud."
+                    />
+                  ),
+                },
+                {
+                  value: "laboral",
+                  label: "Documentación laboral",
+                  content: (
+                    <DocumentsPanel
+                      owner={{workerId: worker.id}}
+                      ownerName={workerName(worker)}
+                      section="LABORAL"
+                      title="Documentación laboral"
+                      description="Contratos, altas, bajas y nóminas. Los documentos que también son de CAE se ven en las dos pestañas."
+                    />
+                  ),
+                },
                 {
                   value: "historial",
                   label: "Historial de trabajo",

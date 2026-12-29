@@ -13,6 +13,7 @@ import {useIsAdmin} from "@/hooks/useAuth";
 import {useProject} from "@/hooks/useQueries";
 import type {ProjectDetail} from "@/lib/projects";
 import ProjectDataTab from "./ProjectDataTab";
+import ProjectDeliveriesTab from "./ProjectDeliveriesTab";
 import ProjectForm from "./ProjectForm";
 import ProjectLaborTab from "./ProjectLaborTab";
 
@@ -43,6 +44,11 @@ const adminTabs = (project: ProjectDetail): AppTab[] => [
     value: "personal",
     label: "Personal",
     content: <ProjectLaborTab projectId={project.id} />,
+  },
+  {
+    value: "documentacion",
+    label: "Documentación entregada",
+    content: <ProjectDeliveriesTab projectId={project.id} projectName={project.name} />,
   },
 ];
 

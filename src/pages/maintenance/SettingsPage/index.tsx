@@ -1,6 +1,7 @@
 import AppTabs from "@/components/AppTabs";
 import TitleSegment from "@/components/TitleSegment";
 import CatalogSection from "./CatalogSection";
+import DocumentTypesSection from "./DocumentTypesSection";
 
 /** Listas que se amplían sin tocar el programa. */
 export default function SettingsPage() {
@@ -42,6 +43,16 @@ export default function SettingsPage() {
                 addLabel="Añadir tipo de contrato"
               />
             ),
+          },
+          {
+            value: "documentos-operarios",
+            label: "Documentos de operarios",
+            content: <DocumentTypesSection scope="WORKER" title="Documentos de operarios" />,
+          },
+          {
+            value: "documentos-clientes",
+            label: "Documentos de clientes",
+            content: <DocumentTypesSection scope="CUSTOMER" title="Documentos de clientes" />,
           },
         ]}
       />

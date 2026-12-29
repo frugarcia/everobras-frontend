@@ -12,6 +12,7 @@ import {
   IconUsers,
   type Icon,
 } from "@tabler/icons-react";
+import ExpiringDocuments from "@/components/documents/ExpiringDocuments";
 import RenderWhenLoad from "@/components/RenderWhenLoad";
 import TitleSegment from "@/components/TitleSegment";
 import {Card, CardContent} from "@/components/ui/card";
@@ -103,6 +104,7 @@ export default function Dashboard() {
         error={error ?? partsError ?? proformasError}
       >
         <div className="flex flex-col gap-6 py-4">
+          {isAdmin ? <ExpiringDocuments /> : null}
           <section className="flex flex-col gap-3">
             <h2 className="text-sm font-medium text-muted-foreground">
               Albaranes de venta

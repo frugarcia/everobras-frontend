@@ -4,7 +4,9 @@ import {IconCancel, IconCirclePlus, IconDeviceFloppy, IconEdit} from "@tabler/ic
 import {toast} from "sonner";
 import ButtonBordered from "@/components/ButtonBordered";
 import GoBackTitle from "@/components/GoBackTitle";
+import ItemCard from "@/components/ItemCard";
 import Loader from "@/components/Loader";
+import Notice from "@/components/Notice";
 import {AppCombobox} from "@/components/ui/app-combobox";
 import {AppInput} from "@/components/ui/app-input";
 import {AppSelect} from "@/components/ui/app-select";
@@ -18,6 +20,7 @@ import {
   useWorkers,
 } from "@/hooks/useQueries";
 import {useIsAdmin} from "@/hooks/useAuth";
+import {todayISO} from "@/lib/dates";
 import {getErrorMessage} from "@/lib/errors";
 import {workerOptions} from "@/lib/workers";
 import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
@@ -29,7 +32,10 @@ import {
   EMPTY_MACHINE_LINE,
   EMPTY_TRUCK_LINE,
   TYPE_OPTIONS,
+  formatHours,
+  hoursByProject,
   parseAmount,
+  workedHours,
   type MachineLine,
   type PartType,
   type TruckLine,
@@ -43,7 +49,7 @@ export default function InternalPartFormPage() {
 
   const [type, setType] = useState<PartType | "">("");
   const [number, setNumber] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState(todayISO());
   const [projectId, setProjectId] = useState("");
   const [workerId, setWorkerId] = useState("");
   const [vehicleId, setVehicleId] = useState<string | null>(null);
@@ -52,7 +58,8 @@ export default function InternalPartFormPage() {
   const [startKm, setStartKm] = useState("");
   const [endKm, setEndKm] = useState("");
   const [dieselLiters, setDieselLiters] = useState("");
-  const [workedHours, setWorkedHours] = useState("");
+  /** Total guardado: en los partes antiguos se escribía a mano y puede no cuadrar. */
+  const [savedHours, setSavedHours] = useState<number | null>(null);
   const [machineHours, setMachineHours] = useState("");
   const [truckLines, setTruckLines] = useState<TruckLine[]>([EMPTY_TRUCK_LINE]);
   const [machineLines, setMachineLines] = useState<MachineLine[]>([
@@ -110,8 +117,17 @@ export default function InternalPartFormPage() {
         endTime: string | null;
         totalHours: number | null;
         workDescription: string | null;
+        billableHours: number | null;
+        project: {id: string} | null;
       }[];
     };
+    const text = (value: number | null) => (value == null ? "" : String(value));
+    const lineBase = (line: (typeof part.lines)[number]) => ({
+      projectId: line.project?.id ?? "",
+      totalHours: text(line.totalHours),
+      billableHours: text(line.billableHours),
+    });
+    setSavedHours(part.workedHours);
     setType(part.type);
     setNumber(part.number ?? "");
     setDate(part.date.split("T")[0]);
@@ -130,6 +146,7 @@ export default function InternalPartFormPage() {
       setDieselLiters(part.dieselLiters == null ? "" : String(part.dieselLiters));
       setTruckLines(
         part.lines.map((line) => ({
+          ...lineBase(line),
           loadText: line.loadText ?? "",
           unloadText: line.unloadText ?? "",
           amount: line.amount == null ? "" : String(line.amount),
@@ -137,19 +154,29 @@ export default function InternalPartFormPage() {
         })),
       );
     } else {
-      setWorkedHours(part.workedHours == null ? "" : String(part.workedHours));
       setMachineHours(part.machineHours == null ? "" : String(part.machineHours));
       setMachineLines(
         part.lines.map((line) => ({
+          ...lineBase(line),
           startTime: line.startTime ?? "",
           endTime: line.endTime ?? "",
-          totalHours: line.totalHours == null ? "" : String(line.totalHours),
           workDescription: line.workDescription ?? "",
         })),
       );
     }
     setFormReady(true);
   }, [isEdit, existingPart]);
+
+  // Los totales son siempre la suma de las líneas.
+  const currentLines: (MachineLine | TruckLine)[] = type === "CAMIONES" ? truckLines : machineLines;
+  const projectHours = [...hoursByProject(currentLines, projectId)];
+  const totals = projectHours.reduce(
+    (sum, [, hours]) => ({
+      worked: sum.worked + hours.worked,
+      billable: sum.billable + hours.billable,
+    }),
+    {worked: 0, billable: 0},
+  );
 
   const handleVehicleChange = (value: string) => {
     if (value === "__manual__") {
@@ -177,7 +204,6 @@ export default function InternalPartFormPage() {
       setDieselLiters("");
     } else {
       setTruckLines([EMPTY_TRUCK_LINE]);
-      setWorkedHours("");
       setMachineHours("");
     }
   };
@@ -202,6 +228,16 @@ export default function InternalPartFormPage() {
       ...vehicle,
     };
 
+    if (currentLines.some((line) => line.billableHours && parseAmount(line.billableHours) == null)) {
+      toast.error("Las horas facturables tienen que ser un número igual o mayor que cero");
+      return;
+    }
+    const lineBase = (line: MachineLine | TruckLine) => ({
+      projectId: line.projectId || null,
+      totalHours: workedHours(line),
+      billableHours: parseAmount(line.billableHours),
+    });
+
     let payload: Record<string, unknown>;
     if (type === "CAMIONES") {
       const start = parseAmount(startKm);
@@ -216,6 +252,7 @@ export default function InternalPartFormPage() {
         return;
       }
       const lines = truckLines.map((line) => ({
+        ...lineBase(line),
         loadText: line.loadText.trim() || null,
         unloadText: line.unloadText.trim() || null,
         amount: parseAmount(line.amount),
@@ -227,16 +264,15 @@ export default function InternalPartFormPage() {
       }
       payload = { ...common, startKm: start, endKm: end, dieselLiters: liters, lines };
     } else {
-      const worked = parseAmount(workedHours);
       const machine = parseAmount(machineHours);
-      if (worked == null || machine == null) {
-        toast.error("Indica el total de horas trabajadas y el total de horas de máquina");
+      if (machine == null) {
+        toast.error("Indica el total de horas de máquina");
         return;
       }
       const lines = machineLines.map((line) => ({
+        ...lineBase(line),
         startTime: line.startTime,
         endTime: line.endTime,
-        totalHours: parseAmount(line.totalHours),
         workDescription: line.workDescription.trim() || null,
       }));
       if (
@@ -244,10 +280,10 @@ export default function InternalPartFormPage() {
           (line) => !line.startTime || !line.endTime || line.totalHours == null,
         )
       ) {
-        toast.error("Cada línea necesita hora de inicio, hora de fin y el total de horas");
+        toast.error("Cada línea necesita hora de inicio, hora de fin y las horas trabajadas");
         return;
       }
-      payload = { ...common, workedHours: worked, machineHours: machine, lines };
+      payload = { ...common, machineHours: machine, lines };
     }
 
     try {
@@ -391,10 +427,18 @@ export default function InternalPartFormPage() {
               </div>
 
               {type === "CAMIONES" ? (
-                <TruckLines lines={truckLines} onChange={setTruckLines} />
+                <TruckLines
+                  lines={truckLines}
+                  projectOptions={projectOptions}
+                  onChange={setTruckLines}
+                />
               ) : null}
               {type === "MAQUINARIA" ? (
-                <MachineLines lines={machineLines} onChange={setMachineLines} />
+                <MachineLines
+                  lines={machineLines}
+                  projectOptions={projectOptions}
+                  onChange={setMachineLines}
+                />
               ) : null}
               {type === "" ? (
                 <p className="text-sm text-muted-foreground">
@@ -402,29 +446,51 @@ export default function InternalPartFormPage() {
                 </p>
               ) : null}
 
-              {type === "MAQUINARIA" ? (
+              {type ? (
                 <div className="flex flex-col gap-3">
                   <h3 className="text-lg font-semibold">Pie</h3>
-                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <AppInput
+                  <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    <ItemCard
                       label="Total horas trabajadas"
-                      type="number"
-                      min="0"
-                      step="0.001"
-                      isRequired
-                      value={workedHours}
-                      onChange={(e) => setWorkedHours(e.target.value)}
+                      value={formatHours(totals.worked)}
                     />
-                    <AppInput
-                      label="Total horas máquina"
-                      type="number"
-                      min="0"
-                      step="0.001"
-                      isRequired
-                      value={machineHours}
-                      onChange={(e) => setMachineHours(e.target.value)}
+                    <ItemCard
+                      label="Total horas facturables"
+                      value={formatHours(totals.billable)}
                     />
+                    {type === "MAQUINARIA" ? (
+                      <AppInput
+                        label="Total horas máquina"
+                        type="number"
+                        min="0"
+                        step="0.001"
+                        isRequired
+                        value={machineHours}
+                        onChange={(e) => setMachineHours(e.target.value)}
+                      />
+                    ) : null}
                   </div>
+                  {projectHours.length > 1 ? (
+                    <ul className="flex flex-col gap-1 text-sm">
+                      {projectHours.map(([lineProjectId, hours]) => (
+                        <li key={lineProjectId}>
+                          <span className="font-medium">
+                            {projectOptions.find(
+                              (option: {value: string}) => option.value === lineProjectId,
+                            )?.label ?? "Obra del parte"}
+                          </span>
+                          : {formatHours(hours.worked)} trabajadas,{" "}
+                          {formatHours(hours.billable)} facturables
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {savedHours != null && Math.abs(savedHours - totals.worked) > 0.001 ? (
+                    <Notice>
+                      El total guardado es de {formatHours(savedHours)} y las líneas suman{" "}
+                      {formatHours(totals.worked)}. Al guardar quedará la suma de las líneas.
+                    </Notice>
+                  ) : null}
                 </div>
               ) : null}
             </CardContent>

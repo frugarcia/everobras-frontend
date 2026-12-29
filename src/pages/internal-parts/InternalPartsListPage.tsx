@@ -34,8 +34,16 @@ interface InternalPartRow {
   vehicleText: string | null;
   project: {id: string; name: string; customer: {id: string; name: string}};
   worker: {id: string; firstName: string; lastName: string};
-  lines: unknown[];
+  lines: {project: {id: string; name: string} | null}[];
 }
+
+/** Obras del parte: la de la cabecera y las de las líneas que son de otra. */
+const projectNames = (part: InternalPartRow) => [
+  ...new Set([
+    part.project?.name ?? "—",
+    ...part.lines.flatMap((line) => (line.project ? [line.project.name] : [])),
+  ]),
+];
 
 const TYPE_FILTER_OPTIONS = [{value: "all", label: "Todos"}, ...TYPE_OPTIONS];
 
@@ -132,8 +140,21 @@ export default function InternalPartsListPage() {
     {
       id: "project",
       header: "Obra",
-      accessorFn: (row) => row.project?.name ?? "",
-      cell: (info) => (info.getValue() as string) || "—",
+      // Con todas las obras en el valor, el buscador las encuentra.
+      accessorFn: (row) => projectNames(row).join(", "),
+      cell: ({row}) => {
+        const [first, ...others] = projectNames(row.original);
+        return (
+          <span title={others.length > 0 ? [first, ...others].join(", ") : undefined}>
+            {first}
+            {others.length > 0 ? (
+              <span className="text-muted-foreground">
+                {` +${others.length} ${others.length === 1 ? "obra" : "obras"}`}
+              </span>
+            ) : null}
+          </span>
+        );
+      },
     },
     {
       id: "worker",

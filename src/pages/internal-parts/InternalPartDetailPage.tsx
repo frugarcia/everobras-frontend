@@ -14,6 +14,7 @@ import Table from "@/components/Table";
 import {Badge} from "@/components/ui/badge";
 import {Card, CardContent} from "@/components/ui/card";
 import {useInternalPart} from "@/hooks/useQueries";
+import {formatAudit} from "@/lib/dates";
 import {vehicleLabel} from "@/lib/vehicles";
 import {
   MEASURE_LABEL,
@@ -33,6 +34,9 @@ interface PartLine {
   endTime: string | null;
   totalHours: number | null;
   workDescription: string | null;
+  billableHours: number | null;
+  /** Null si es la obra del parte. */
+  project: {name: string; customer: {name: string}} | null;
 }
 
 interface InternalPart {
@@ -56,11 +60,43 @@ interface InternalPart {
   updatedBy: {name: string} | null;
 }
 
-const formatDateTime = (value: string) =>
-  new Date(value).toLocaleString("es-ES", {
-    dateStyle: "short",
-    timeStyle: "short",
-  });
+/** Obra de la línea y horas, iguales en los dos tipos de parte. */
+const projectColumn = (partProject: string): ColumnDef<PartLine, unknown> => ({
+  id: "project",
+  header: "Obra",
+  meta: {rowClassName: "min-w-40 whitespace-normal"},
+  cell: ({row}) => row.original.project?.name ?? partProject,
+});
+
+const hoursColumns: ColumnDef<PartLine, unknown>[] = [
+  {
+    id: "totalHours",
+    header: "Horas trabajadas",
+    meta: {headerClassName: "text-right", rowClassName: "text-right"},
+    cell: ({row}) => {
+      const hours = lineHours(row.original);
+      return hours == null ? "—" : formatQuantity(hours);
+    },
+  },
+  {
+    id: "billableHours",
+    header: "Horas facturables",
+    meta: {headerClassName: "text-right", rowClassName: "text-right"},
+    cell: ({row}) => {
+      const hours = row.original.billableHours ?? lineHours(row.original);
+      return hours == null ? "—" : formatQuantity(hours);
+    },
+  },
+];
+
+/** Los partes de camión antiguos solo tienen horas en las líneas medidas en horas. */
+const lineHours = (line: PartLine) =>
+  line.totalHours ?? (line.measure === "HORAS" ? line.amount : null);
+
+const sumHours = (values: (number | null)[]) =>
+  values.some((value) => value != null)
+    ? values.reduce<number>((sum, value) => sum + (value ?? 0), 0)
+    : null;
 
 const truckColumns: ColumnDef<PartLine, unknown>[] = [
   {
@@ -86,6 +122,7 @@ const truckColumns: ColumnDef<PartLine, unknown>[] = [
     cell: ({row}) =>
       row.original.measure ? MEASURE_LABEL[row.original.measure] : "—",
   },
+  ...hoursColumns,
 ];
 
 const machineColumns: ColumnDef<PartLine, unknown>[] = [
@@ -99,15 +136,7 @@ const machineColumns: ColumnDef<PartLine, unknown>[] = [
     header: "Hora fin",
     cell: ({row}) => row.original.endTime || "—",
   },
-  {
-    id: "totalHours",
-    header: "Total horas",
-    meta: {headerClassName: "text-right", rowClassName: "text-right"},
-    cell: ({row}) =>
-      row.original.totalHours == null
-        ? "—"
-        : formatQuantity(row.original.totalHours),
-  },
+  ...hoursColumns,
   {
     id: "workDescription",
     header: "Descripción del trabajo",
@@ -120,7 +149,15 @@ export default function InternalPartDetailPage() {
   const navigate = useNavigate();
   const {data, isLoading, error} = useInternalPart(id);
   const part = data as InternalPart | undefined;
-  const columns = part?.type === "CAMIONES" ? truckColumns : machineColumns;
+  const columns = [
+    projectColumn(part?.project?.name ?? "—"),
+    ...(part?.type === "CAMIONES" ? truckColumns : machineColumns),
+  ];
+  const worked = part?.workedHours ?? sumHours((part?.lines ?? []).map(lineHours));
+  // Con el total escrito a mano de los partes antiguos, las facturables son las mismas.
+  const billable = part?.lines.some((line) => line.billableHours != null)
+    ? sumHours(part.lines.map((line) => line.billableHours ?? lineHours(line)))
+    : worked;
 
   const table = useReactTable({
     data: part?.lines ?? [],
@@ -215,11 +252,11 @@ export default function InternalPartDetailPage() {
                   ) : null}
                   <ItemCard
                     label="Creado"
-                    value={`${formatDateTime(part.createdAt)}${part.createdBy ? ` · ${part.createdBy.name}` : ""}`}
+                    value={formatAudit(part.createdAt, part.createdBy)}
                   />
                   <ItemCard
                     label="Última modificación"
-                    value={`${formatDateTime(part.updatedAt)}${part.updatedBy ? ` · ${part.updatedBy.name}` : ""}`}
+                    value={formatAudit(part.updatedAt, part.updatedBy)}
                   />
                 </div>
               </CardContent>
@@ -231,29 +268,25 @@ export default function InternalPartDetailPage() {
             </div>
             <Table title="Líneas del parte interno" config={table} />
 
-            {part.type === "MAQUINARIA" ? (
-              <div className="flex flex-col gap-3">
-                <h3 className="text-lg font-semibold">Pie</h3>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  <ItemCard
-                    label="Total horas trabajadas"
-                    value={
-                      part.workedHours == null
-                        ? "—"
-                        : formatQuantity(part.workedHours)
-                    }
-                  />
+            <div className="flex flex-col gap-3">
+              <h3 className="text-lg font-semibold">Pie</h3>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <ItemCard
+                  label="Total horas trabajadas"
+                  value={worked == null ? "—" : formatQuantity(worked)}
+                />
+                <ItemCard
+                  label="Total horas facturables"
+                  value={billable == null ? "—" : formatQuantity(billable)}
+                />
+                {part.type === "MAQUINARIA" ? (
                   <ItemCard
                     label="Total horas máquina"
-                    value={
-                      part.machineHours == null
-                        ? "—"
-                        : formatQuantity(part.machineHours)
-                    }
+                    value={part.machineHours == null ? "—" : formatQuantity(part.machineHours)}
                   />
-                </div>
+                ) : null}
               </div>
-            ) : null}
+            </div>
           </div>
         ) : null}
       </RenderWhenLoad>

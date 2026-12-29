@@ -1,10 +1,11 @@
 import {useEffect, useState} from "react";
-import {useNavigate, useParams, useSearchParams} from "react-router-dom";
+import {Link, useNavigate, useParams, useSearchParams} from "react-router-dom";
 import {IconCancel, IconCirclePlus, IconDeviceFloppy, IconEdit} from "@tabler/icons-react";
 import {toast} from "sonner";
 import ButtonBordered from "@/components/ButtonBordered";
 import GoBackTitle from "@/components/GoBackTitle";
 import Loader from "@/components/Loader";
+import Notice from "@/components/Notice";
 import {AppCombobox} from "@/components/ui/app-combobox";
 import {AppInput} from "@/components/ui/app-input";
 import {Card, CardContent, CardFooter} from "@/components/ui/card";
@@ -17,6 +18,7 @@ import {
   useProjects,
   useUpdateProforma,
 } from "@/hooks/useQueries";
+import {useBillingCheck} from "@/hooks/useCustomerQueries";
 import {getErrorMessage} from "@/lib/errors";
 import ProjectForm from "@/pages/maintenance/ProjectsPage/ProjectForm";
 import ProformaLines from "./ProformaLines";
@@ -56,6 +58,7 @@ export default function ProformaFormPage() {
     projectId ? {projectId} : undefined,
     Boolean(projectId),
   );
+  const {data: billing} = useBillingCheck(projectId);
   const projectOptions = (projectsResult?.data ?? []).map(
     (project: {id: string; name: string; customer?: {name: string}}) => ({
       value: project.id,
@@ -185,6 +188,15 @@ export default function ProformaFormPage() {
       .filter((line) => line.quantity != null && line.unitPrice != null)
       .map((line) => ({quantity: line.quantity ?? 0, unitPrice: line.unitPrice ?? 0})),
   );
+
+  const linesWithoutPrice = parsedLines.filter((line) => line.unitPrice === 0).length;
+  // Avisan de lo que falta, pero no impiden guardar la proforma.
+  const isMissingOrder = Boolean(billing?.requiresOrderNumber) && !orderNumber.trim();
+  const hasNotices =
+    Boolean(billing?.missingBillingData.length) ||
+    isMissingOrder ||
+    Boolean(billing?.requiresApproval) ||
+    linesWithoutPrice > 0;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -352,6 +364,37 @@ export default function ProformaFormPage() {
                 )}
               </div>
               <ProformaLines lines={lines} onChange={setLines} />
+              {hasNotices ? (
+                <Notice>
+                  {billing?.missingBillingData.length ? (
+                    <span>
+                      A {billing.customerName} le falta para facturar:{" "}
+                      {billing.missingBillingData.join(", ")}.{" "}
+                      <Link
+                        to={`/mantenimiento/clientes/${billing.customerId}`}
+                        // En otra pestaña: la proforma está a medio rellenar.
+                        target="_blank"
+                        className="font-medium underline"
+                      >
+                        Ir a su ficha
+                      </Link>
+                    </span>
+                  ) : null}
+                  {isMissingOrder ? (
+                    <span>Esta obra necesita número de pedido y no está indicado.</span>
+                  ) : null}
+                  {billing?.requiresApproval ? (
+                    <span>El cliente tiene que dar su conformidad antes de la factura.</span>
+                  ) : null}
+                  {linesWithoutPrice > 0 ? (
+                    <span>
+                      {linesWithoutPrice === 1
+                        ? "Hay 1 partida a 0 €."
+                        : `Hay ${linesWithoutPrice} partidas a 0 €.`}
+                    </span>
+                  ) : null}
+                </Notice>
+              ) : null}
               <div className="flex justify-end gap-6 text-sm">
                 <span>Base {formatEuros(totals.base)}</span>
                 <span>IVA 21 % {formatEuros(totals.vat)}</span>

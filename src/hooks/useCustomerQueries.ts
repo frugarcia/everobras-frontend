@@ -10,6 +10,7 @@ import type {
   RateOwner,
   RateSuggestion,
 } from "@/lib/customers";
+import type {WorkerSummary} from "@/lib/workers";
 
 export function useCustomerDetail(id: string) {
   return useQuery<CustomerDetail>({
@@ -114,5 +115,27 @@ export function useBillingCheck(projectId: string) {
     enabled: !!projectId,
     // Los datos del cliente pueden haberse completado en otra pestaña.
     staleTime: 0,
+  });
+}
+
+export interface ProjectLabor {
+  hours: number;
+  billableHours: number;
+  cost: number;
+  unpricedHours: number;
+  workers: {
+    worker: WorkerSummary;
+    parts: number;
+    hours: number;
+    billableHours: number;
+    cost: number;
+    unpricedHours: number;
+  }[];
+}
+
+export function useProjectLabor(projectId: string) {
+  return useQuery<ProjectLabor>({
+    queryKey: ["project-labor", projectId],
+    queryFn: () => projectsApi.getLabor(projectId),
   });
 }

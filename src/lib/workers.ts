@@ -1,3 +1,5 @@
+import {formatEuros, formatHours} from "@/lib/amounts";
+
 export type Workday = "COMPLETA" | "PARCIAL";
 
 export interface CatalogOption {
@@ -82,4 +84,112 @@ export function workerOptions(workers: WorkerSummary[], currentId: string) {
       value: worker.id,
       label: `${workerName(worker)} (${worker.code})${worker.active ? "" : " · inactivo"}`,
     }));
+}
+
+export type AbsenceType = "VACACIONES" | "PERMISO" | "AUSENCIA" | "BAJA";
+
+export const ABSENCE_LABEL: Record<AbsenceType, string> = {
+  VACACIONES: "Vacaciones",
+  PERMISO: "Permiso",
+  AUSENCIA: "Ausencia",
+  BAJA: "Baja",
+};
+
+export const ABSENCE_OPTIONS = (Object.keys(ABSENCE_LABEL) as AbsenceType[]).map((value) => ({
+  value,
+  label: ABSENCE_LABEL[value],
+}));
+
+export interface WorkerAbsence {
+  id: string;
+  type: AbsenceType;
+  startDate: string;
+  endDate: string | null;
+  days: number;
+  notes: string | null;
+}
+
+export interface WorkerYear {
+  year: number;
+  vacation: {
+    allowance: number | null;
+    enjoyed: number;
+    planned: number;
+    pending: number | null;
+  };
+  absences: WorkerAbsence[];
+  workedDays: {date: string; hours: number}[];
+}
+
+export interface HoursRow {
+  worked: number;
+  billable: number;
+  parts: number;
+}
+
+export interface ProjectRef {
+  id: string;
+  name: string;
+  customer: {id: string; name: string};
+}
+
+export interface WorkerHistory {
+  total: HoursRow;
+  byProject: (HoursRow & {project: ProjectRef | null})[];
+  byDay: (HoursRow & {period: string})[];
+  byMonth: (HoursRow & {period: string})[];
+  byYear: (HoursRow & {period: string})[];
+  vehicles: {
+    vehicleId: string | null;
+    label: string;
+    parts: number;
+    notes: number;
+    lastDate: string;
+  }[];
+  parts: {
+    id: string;
+    number: string | null;
+    date: string;
+    type: "MAQUINARIA" | "CAMIONES";
+    projects: string[];
+    worked: number;
+    billable: number;
+    hasHours: boolean;
+  }[];
+}
+
+export interface WorkerCost {
+  id: string;
+  validFrom: string;
+  grossSalary: number;
+  employerSocialSecurity: number;
+  otherCosts: number;
+  notes: string | null;
+}
+
+export interface WorkerLabor {
+  year: number;
+  cost: number;
+  hours: number;
+  costPerHour: number | null;
+  months: {
+    month: string;
+    cost: number | null;
+    hours: number;
+    costPerHour: number | null;
+    inProgress: boolean;
+  }[];
+  projects: {
+    project: ProjectRef | null;
+    hours: number;
+    cost: number;
+    unpricedHours: number;
+  }[];
+}
+
+/** Coste de personal: sin coste registrado no se enseña 0 €, que parecería gratis. */
+export function laborCost({cost, unpricedHours}: {cost: number; unpricedHours: number}) {
+  if (unpricedHours <= 0) return formatEuros(cost);
+  if (cost === 0) return "Sin registrar";
+  return `${formatEuros(cost)} (faltan ${formatHours(unpricedHours)} sin coste)`;
 }

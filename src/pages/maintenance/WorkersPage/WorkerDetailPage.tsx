@@ -9,8 +9,11 @@ import RenderWhenLoad from "@/components/RenderWhenLoad";
 import {Badge} from "@/components/ui/badge";
 import {useWorker} from "@/hooks/useWorkerQueries";
 import {workerName} from "@/lib/workers";
+import WorkerAbsencesTab from "./WorkerAbsencesTab";
+import WorkerCostsTab from "./WorkerCostsTab";
 import WorkerDataTab from "./WorkerDataTab";
 import WorkerForm from "./WorkerForm";
+import WorkerHistoryTab from "./WorkerHistoryTab";
 import WorkerStatusForm from "./WorkerStatusForm";
 
 export default function WorkerDetailPage() {
@@ -58,6 +61,21 @@ export default function WorkerDetailPage() {
             <AppTabs
               tabs={[
                 {value: "datos", label: "Datos", content: <WorkerDataTab worker={worker} />},
+                {
+                  value: "historial",
+                  label: "Historial de trabajo",
+                  content: <WorkerHistoryTab workerId={worker.id} />,
+                },
+                {
+                  value: "ausencias",
+                  label: "Vacaciones y ausencias",
+                  content: <WorkerAbsencesTab workerId={worker.id} />,
+                },
+                {
+                  value: "costes",
+                  label: "Costes laborales",
+                  content: <WorkerCostsTab workerId={worker.id} />,
+                },
               ]}
             />
             <Modal isOpen={dialog === "edit"} onClose={close} size="2xl">

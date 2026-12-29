@@ -14,6 +14,7 @@ import {useProject} from "@/hooks/useQueries";
 import type {ProjectDetail} from "@/lib/projects";
 import ProjectDataTab from "./ProjectDataTab";
 import ProjectForm from "./ProjectForm";
+import ProjectLaborTab from "./ProjectLaborTab";
 
 const adminTabs = (project: ProjectDetail): AppTab[] => [
   {
@@ -37,6 +38,11 @@ const adminTabs = (project: ProjectDetail): AppTab[] => [
         description="Tienen prioridad sobre la tarifa del cliente y la general."
       />
     ),
+  },
+  {
+    value: "personal",
+    label: "Personal",
+    content: <ProjectLaborTab projectId={project.id} />,
   },
 ];
 

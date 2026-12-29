@@ -496,11 +496,18 @@ export function useInternalPart(id: string) {
   });
 }
 
+/** El historial, el calendario y los costes se calculan de los partes. */
+function invalidateInternalParts(qc: ReturnType<typeof useQueryClient>) {
+  qc.invalidateQueries({queryKey: ["internal-parts"]});
+  qc.invalidateQueries({queryKey: ["worker-work"]});
+  qc.invalidateQueries({queryKey: ["project-labor"]});
+}
+
 export function useCreateInternalPart() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (data: unknown) => internalPartsApi.create(data),
-    onSuccess: () => qc.invalidateQueries({queryKey: ["internal-parts"]}),
+    onSuccess: () => invalidateInternalParts(qc),
   });
 }
 
@@ -509,7 +516,7 @@ export function useUpdateInternalPart() {
   return useMutation({
     mutationFn: ({id, data}: {id: string; data: unknown}) =>
       internalPartsApi.update(id, data),
-    onSuccess: () => qc.invalidateQueries({queryKey: ["internal-parts"]}),
+    onSuccess: () => invalidateInternalParts(qc),
   });
 }
 
@@ -517,7 +524,7 @@ export function useDeleteInternalPart() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => internalPartsApi.delete(id),
-    onSuccess: () => qc.invalidateQueries({queryKey: ["internal-parts"]}),
+    onSuccess: () => invalidateInternalParts(qc),
   });
 }
 

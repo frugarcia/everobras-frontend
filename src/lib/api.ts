@@ -194,6 +194,7 @@ export const projectsApi = {
     api.put(`/projects/${id}/contacts`, {contactIds}).then((r) => r.data),
   getBillingCheck: (id: string) =>
     api.get(`/projects/${id}/billing-check`).then((r) => r.data),
+  getLabor: (id: string) => api.get(`/projects/${id}/labor`).then((r) => r.data),
 };
 
 // Materials
@@ -260,6 +261,27 @@ export const workersApi = {
   setStatus: (id: string, data: {active: boolean; date: string}) =>
     api.post(`/workers/${id}/status`, data).then((r) => r.data),
   delete: (id: string) => api.delete(`/workers/${id}`).then((r) => r.data),
+  getHistory: (id: string, params: {from?: string; to?: string; projectId?: string}) =>
+    api.get(`/workers/${id}/history`, {params}).then((r) => r.data),
+  getYear: (id: string, year: number) =>
+    api.get(`/workers/${id}/absences`, {params: {year}}).then((r) => r.data),
+  setAllowance: (id: string, data: {year: number; days: number}) =>
+    api.put(`/workers/${id}/absences/allowance`, data).then((r) => r.data),
+  createAbsence: (id: string, data: unknown) =>
+    api.post(`/workers/${id}/absences`, data).then((r) => r.data),
+  updateAbsence: (id: string, absenceId: string, data: unknown) =>
+    api.put(`/workers/${id}/absences/${absenceId}`, data).then((r) => r.data),
+  deleteAbsence: (id: string, absenceId: string) =>
+    api.delete(`/workers/${id}/absences/${absenceId}`).then((r) => r.data),
+  getCosts: (id: string) => api.get(`/workers/${id}/costs`).then((r) => r.data),
+  getLabor: (id: string, year: number) =>
+    api.get(`/workers/${id}/costs/summary`, {params: {year}}).then((r) => r.data),
+  createCost: (id: string, data: unknown) =>
+    api.post(`/workers/${id}/costs`, data).then((r) => r.data),
+  updateCost: (id: string, costId: string, data: unknown) =>
+    api.put(`/workers/${id}/costs/${costId}`, data).then((r) => r.data),
+  deleteCost: (id: string, costId: string) =>
+    api.delete(`/workers/${id}/costs/${costId}`).then((r) => r.data),
 };
 
 // Listas ampliables (funciones, categorías, tipos de contrato)
